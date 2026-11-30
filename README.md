@@ -119,6 +119,8 @@ Address::parse( 's3://bucket//packs/a.zip' ); // [ 'bucket' => 'bucket', 'key' =
 Address::parse( 'bucket/a.zip' );             // null: without the scheme it is a local path
 Address::parse( ' bucket/a.zip', true );      // typed input: the scheme is optional
 Address::to( 'bucket', 'packs/a.zip' );       // "s3://bucket/packs/a.zip"
+Address::bare( ' s3://bucket/a.zip/' );       // "bucket/a.zip": two stored spellings of one file compare equal
+Address::names( $path, 'bucket', 'a.zip' );   // does this stored path name exactly that object?
 Address::host( 'https://key@S3.example.com/x' ); // "s3.example.com"
 ```
 

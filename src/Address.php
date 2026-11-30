@@ -177,4 +177,53 @@ final class Address {
 	public static function to( string $bucket, string $key ): string {
 		return self::SCHEME . $bucket . '/' . ltrim( $key, '/' );
 	}
+
+	/**
+	 * A stored path as plain `bucket/key`, to compare two of them.
+	 *
+	 * A plugin's stored paths are not all written by code: a field accepts
+	 * `bucket/a.zip` as readily as `s3://bucket/a.zip`, and a pasted one
+	 * arrives with a space or a slash on either end. All of those are one
+	 * file, and two references to it must compare equal.
+	 *
+	 * Nothing is validated and nothing inside the path is changed -- a
+	 * doubled slash in the middle stays, where {@see self::parse()} would
+	 * drop it. This is for asking "the same file?", not for signing.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $path A stored or typed path.
+	 *
+	 * @return string '' when there is nothing in it.
+	 */
+	public static function bare( string $path ): string {
+		$path = trim( $path );
+
+		if ( self::is( $path ) ) {
+			$path = substr( $path, strlen( self::SCHEME ) );
+		}
+
+		return trim( $path, '/' );
+	}
+
+	/**
+	 * Whether a stored path names exactly this object.
+	 *
+	 * Exactly: `bucket/a.zip.bak` and `other/bucket/a.zip` do not name
+	 * `bucket/a.zip`, which is what a LIKE over stored paths cannot tell
+	 * apart and a rename must.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $path   A stored path, with or without the scheme.
+	 * @param string $bucket The bucket.
+	 * @param string $key    The object's key.
+	 *
+	 * @return bool
+	 */
+	public static function names( string $path, string $bucket, string $key ): bool {
+		$bare = self::bare( $path );
+
+		return '' !== $bare && $bare === $bucket . '/' . $key;
+	}
 }

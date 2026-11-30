@@ -97,4 +97,38 @@ final class S3UriTest extends TestCase {
 			Address::parse( Address::to( 'bucket', '//packs/a.zip' ) )
 		);
 	}
+
+	/**
+	 * However a path was stored, two references to one file compare equal.
+	 */
+	public function test_stored_spellings_compare_equal(): void {
+		$this->assertSame( 'bucket/packs/a.zip', Address::bare( 's3://bucket/packs/a.zip' ) );
+		$this->assertSame( 'bucket/packs/a.zip', Address::bare( 'bucket/packs/a.zip' ) );
+		$this->assertSame( 'bucket/packs/a.zip', Address::bare( '  /bucket/packs/a.zip/  ' ) );
+		$this->assertSame( 'bucket/packs/a.zip', Address::bare( ' s3://bucket/packs/a.zip/' ) );
+		$this->assertSame( '', Address::bare( '' ) );
+		$this->assertSame( '', Address::bare( ' s3:// ' ) );
+
+		// Nothing inside the path is touched, and the scheme is matched as written.
+		$this->assertSame( 'bucket//a.zip', Address::bare( 's3://bucket//a.zip' ) );
+		$this->assertSame( 'S3:/bucket/a.zip', Address::bare( 'S3:/bucket/a.zip' ) );
+	}
+
+	/**
+	 * A path names an object only when it is that object, whole.
+	 */
+	public function test_a_path_names_exactly_one_object(): void {
+		$this->assertTrue( Address::names( 's3://bucket/packs/a.zip', 'bucket', 'packs/a.zip' ) );
+		$this->assertTrue( Address::names( 'bucket/packs/a.zip', 'bucket', 'packs/a.zip' ) );
+		$this->assertTrue( Address::names( ' /bucket/packs/a.zip ', 'bucket', 'packs/a.zip' ) );
+
+		// What a LIKE on the key also matches.
+		$this->assertFalse( Address::names( 's3://bucket/packs/a.zip.bak', 'bucket', 'packs/a.zip' ) );
+		$this->assertFalse( Address::names( 's3://other/bucket/packs/a.zip', 'bucket', 'packs/a.zip' ) );
+		$this->assertFalse( Address::names( 's3://bucket/packs/A.zip', 'bucket', 'packs/a.zip' ) );
+
+		$this->assertFalse( Address::names( '', 'bucket', 'packs/a.zip' ) );
+		$this->assertFalse( Address::names( '', '', '' ) );
+		$this->assertFalse( Address::names( '/', '', '' ) );
+	}
 }
