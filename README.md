@@ -96,8 +96,10 @@ $origin = $signer->origin( 'my-bucket' );
 ```
 
 The object stays private; the link works until it expires and then does not.
-`presign_put()` and `presign_upload_part()` let a browser send a file straight
-to storage, and the `sign_*()` methods sign the requests a server makes itself:
+`presign_put()` and `presign_upload_part()` let a browser (or `curl`) send a
+file straight to storage -- `presign_put( $bucket, $key, 900, 'application/zip' )`
+signs the `Content-Type` in, so the PUT must send exactly that and the object
+is stored as it; `presign()` takes any headers to sign the same way -- and the `sign_*()` methods sign the requests a server makes itself:
 head, delete, list, copy, multipart start, complete, abort and ListParts, and
 the bucket's CORS configuration.
 

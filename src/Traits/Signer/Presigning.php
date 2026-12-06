@@ -169,11 +169,16 @@ trait Presigning {
 	 * @param string $bucket          Bucket name.
 	 * @param string $key             Object key to create.
 	 * @param int    $expires_seconds Validity window. Default 3600.
+	 * @param string $content_type    The type the object is stored as, signed
+	 *                                into the URL: the PUT must send exactly
+	 *                                this `Content-Type`, or storage refuses
+	 *                                it. '' signs none, and the object takes
+	 *                                whatever the sender says.
 	 *
 	 * @return string Fully-qualified HTTPS URL to PUT to.
 	 */
-	public function presign_put( string $bucket, string $key, int $expires_seconds = 3600 ): string {
-		return $this->presign( Method::PUT, $bucket, $key, array(), $expires_seconds );
+	public function presign_put( string $bucket, string $key, int $expires_seconds = 3600, string $content_type = '' ): string {
+		return $this->presign( Method::PUT, $bucket, $key, array(), $expires_seconds, '' === $content_type ? array() : array( 'content-type' => $content_type ) );
 	}
 
 	/**

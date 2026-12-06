@@ -212,10 +212,16 @@ final readonly class Signer {
 	 * @param string                $key             Object key. '' addresses the bucket itself.
 	 * @param array<string, string> $query           Extra query parameters, unencoded.
 	 * @param int                   $expires_seconds Validity window. Default 3600.
+	 * @param array<string, string> $headers         Headers signed into the URL
+	 *                                               beside `host`, e.g.
+	 *                                               `['content-type' => 'application/zip']`:
+	 *                                               whoever uses the URL must
+	 *                                               send each, with that value,
+	 *                                               or storage refuses it.
 	 *
 	 * @return string Fully-qualified HTTPS URL.
 	 */
-	public function presign( Method $method, string $bucket, string $key = '', array $query = array(), int $expires_seconds = 3600 ): string {
+	public function presign( Method $method, string $bucket, string $key = '', array $query = array(), int $expires_seconds = 3600, array $headers = array() ): string {
 		if ( $expires_seconds < 1 || $expires_seconds > self::MAX_EXPIRES ) {
 			throw new InvalidArgumentException(
 				'Presigned URL lifetime must be between 1 and ' . (int) self::MAX_EXPIRES . ' seconds (7 days).'
@@ -228,11 +234,14 @@ final readonly class Signer {
 		$host          = $this->host_for( $bucket );
 		$canonical_uri = Endpoint::canonical_uri( $bucket, $key, $this->addressing );
 
+		// The caller's headers first, so `host` is always the real one.
+		$signed = Headers::canonicalize( array_merge( $headers, array( 'host' => $host ) ) );
+
 		$query['X-Amz-Algorithm']     = self::ALGORITHM;
 		$query['X-Amz-Credential']    = $this->access_key . '/' . $scope;
 		$query['X-Amz-Date']          = $amz_date;
 		$query['X-Amz-Expires']       = (string) $expires_seconds;
-		$query['X-Amz-SignedHeaders'] = 'host';
+		$query['X-Amz-SignedHeaders'] = Headers::names( $signed );
 
 		$canonical_query = Endpoint::canonical_query( $query );
 
@@ -242,9 +251,8 @@ final readonly class Signer {
 				$method->value,
 				$canonical_uri,
 				$canonical_query,
-				'host:' . $host,
-				'',
-				'host',
+				Headers::block( $signed ),
+				Headers::names( $signed ),
 				self::UNSIGNED_PAYLOAD,
 			)
 		);

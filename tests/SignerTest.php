@@ -61,6 +61,71 @@ final class SignerTest extends TestCase {
 		);
 	}
 
+	public function test_presign_put_signs_the_content_type(): void {
+		$url = $this->signer()->presign_put( 'my-bucket', 'files/new.zip', 900, 'application/zip' );
+
+		$this->assertStringContainsString( 'X-Amz-SignedHeaders=content-type%3Bhost', $url );
+		$this->assertSame( $this->reference_presign( 'PUT', '/my-bucket/files/new.zip', 900, [ 'content-type' => 'application/zip' ] ), $url );
+	}
+
+	public function test_presign_put_without_a_type_signs_only_the_host(): void {
+		$url = $this->signer()->presign_put( 'my-bucket', 'files/new.zip', 3600, '' );
+
+		$this->assertStringContainsString( 'X-Amz-SignedHeaders=host&', $url );
+		$this->assertSame( $this->reference_presign( 'PUT', '/my-bucket/files/new.zip', 3600, [] ), $url );
+	}
+
+	public function test_a_different_signed_type_is_a_different_signature(): void {
+		$zip = $this->signer()->presign_put( 'my-bucket', 'files/new.zip', 900, 'application/zip' );
+		$wav = $this->signer()->presign_put( 'my-bucket', 'files/new.zip', 900, 'audio/wav' );
+
+		$this->assertNotSame( substr( $zip, -64 ), substr( $wav, -64 ) );
+	}
+
+	public function test_a_signed_header_cannot_replace_the_host(): void {
+		$url = $this->signer()->presign( Method::PUT, 'my-bucket', 'a.zip', [], 60, [ 'Host' => 'evil.example.com' ] );
+
+		$this->assertStringStartsWith( 'https://' . self::ENDPOINT . '/', $url );
+		$this->assertSame( $this->reference_presign( 'PUT', '/my-bucket/a.zip', 60, [] ), $url );
+	}
+
+	/**
+	 * SigV4 query signing written out by hand from the specification, to
+	 * check the signer against something other than itself.
+	 *
+	 * @param string                $method  Verb.
+	 * @param string                $path    Canonical path.
+	 * @param int                   $expires Seconds.
+	 * @param array<string, string> $headers Lower-case names, besides host.
+	 */
+	private function reference_presign( string $method, string $path, int $expires, array $headers ): string {
+		$headers['host'] = self::ENDPOINT;
+		ksort( $headers );
+
+		$names = implode( ';', array_keys( $headers ) );
+		$query = [
+			'X-Amz-Algorithm'     => 'AWS4-HMAC-SHA256',
+			'X-Amz-Credential'    => self::ACCESS_KEY . '/' . self::SCOPE,
+			'X-Amz-Date'          => self::AMZ_DATE,
+			'X-Amz-Expires'       => (string) $expires,
+			'X-Amz-SignedHeaders' => $names,
+		];
+		ksort( $query );
+
+		$canonical_query = implode( '&', array_map( static fn( $k, $v ) => rawurlencode( $k ) . '=' . rawurlencode( $v ), array_keys( $query ), $query ) );
+		$block           = '';
+
+		foreach ( $headers as $name => $value ) {
+			$block .= $name . ':' . $value . "\n";
+		}
+
+		$request = implode( "\n", [ $method, $path, $canonical_query, $block, $names, 'UNSIGNED-PAYLOAD' ] );
+		$to_sign = implode( "\n", [ 'AWS4-HMAC-SHA256', self::AMZ_DATE, self::SCOPE, hash( 'sha256', $request ) ] );
+		$key     = hash_hmac( 'sha256', 'aws4_request', hash_hmac( 'sha256', 's3', hash_hmac( 'sha256', 'auto', hash_hmac( 'sha256', '20231114', 'AWS4' . self::SECRET_KEY, true ), true ), true ), true );
+
+		return 'https://' . self::ENDPOINT . $path . '?' . $canonical_query . '&X-Amz-Signature=' . hash_hmac( 'sha256', $to_sign, $key );
+	}
+
 	public function test_presign_upload_part_matches_golden_vector(): void {
 		$url = $this->signer()->presign_upload_part( 'my-bucket', 'big/file.zip', 'UP-123', 7, 900 );
 
@@ -270,8 +335,14 @@ final class SignerTest extends TestCase {
 			'k',
 			'UP-1',
 			array(
-				array( 'PartNumber' => 2, 'ETag' => '"bbb"' ),
-				array( 'PartNumber' => 1, 'ETag' => 'aaa' ),
+				array(
+					'PartNumber' => 2,
+					'ETag' => '"bbb"',
+				),
+				array(
+					'PartNumber' => 1,
+					'ETag' => 'aaa',
+				),
 			)
 		);
 
