@@ -26,7 +26,9 @@ your bucket" picker are `sugarcommerce/storage-browser`, built on this.
 * Sign presigned download, inline, upload and multipart links for R2, S3, B2, Wasabi, DigitalOcean, MinIO and a dozen more providers
 * Send files up to the 5 TB object limit in parts, from the server or straight from the browser, each part checksummed, resuming after a timed-out request or a closed tab from what storage really kept
 * Find and abort abandoned uploads, whose parts are billed and invisible
-* Check storage settings when they are saved, naming the field to fix, and test a connection the way a store will use it: list, write, read back, delete, large uploads, CORS
+* Check storage settings when they are saved, naming the field to fix, and test a connection the way a store will use it: list, write, read back by the store's own link, refuse it unsigned, delete, large uploads, CORS
+* Each provider's own words for its keys, placeholders in their documented shapes, and a link to where they are made
+* Add browser uploads to a bucket's CORS rules without losing the rules already there
 * Read a byte range, the real stored size or an object's current ETag without downloading it
 * List a bucket a page at a time, delete a thousand keys a request, copy in place, and read where it is
 * Read, write and explain a bucket's CORS rules, including whether a multipart upload will work
@@ -104,6 +106,33 @@ spliced into a hostname, and a key with a `.` or `..` segment is refused before
 it is signed: something between here and the bucket would collapse it, and
 `uploads/u1/../u2/x` is somebody else's file. `var_dump()` of a signer shows
 no keys.
+
+## What a settings form shows for each provider
+
+`Provider` also knows each provider's own words for its keys, the shape they
+come in, and where they are made, so a form follows the provider chosen
+rather than saying "Access key" to someone looking at "Key ID":
+
+```php
+use SugarCommerce\S3\Provider;
+
+Provider::Aws->field( 'access_key' );
+// [ 'label' => 'Access key ID', 'placeholder' => 'AKIA… (20 characters)', 'help' => '' ]
+
+Provider::R2->fields();       // access_key, secret_key, bucket, account_id -- only the boxes R2 uses
+Provider::R2->console();      // [ 'url' => 'https://dash.cloudflare.com/?to=/:account/r2/overview', 'steps' => 'In Cloudflare, open R2…' ]
+Provider::R2->cors_console(); // where its CORS rules are pasted; '' for a provider set over the S3 API
+```
+
+A shape is shown only where the provider's own documentation gives one -- a
+prefix it names, a length it states, its documented example -- and is cut
+short so it is never taken for a key: Amazon's `AKIA` and 20/40 characters,
+R2's 32-character key ID, 64-character secret and 32-character account ID,
+Backblaze's 25-character key ID and `K005` application key, Google's
+61-character HMAC access ID, Akamai's 20/40, MinIO's minimums, Tencent's
+36/32, Alibaba's `LTAI`. DigitalOcean, Wasabi and the rest document none, so
+their boxes say what to paste and not what it looks like. The table is
+`Support\Setup`, beside the region tables in `Signing\Regions`.
 
 ## `s3://` addresses
 
@@ -351,7 +380,8 @@ in its data, and a message that says what to change: "The secret key does
 not match the access key. Paste the secret again; most providers show it
 only once, when the token is created." With no bucket chosen yet it asks for
 the bucket list instead, where a key scoped to buckets being refused is
-fine. `var_dump()` of a connection shows no secret.
+fine. `check()` is the same test returning every step rather than the first
+failure, and `field( $step )` the box a failed step points at. `var_dump()` of a connection shows no secret.
 
 ## Testing a connection
 
@@ -361,24 +391,45 @@ use SugarCommerce\S3\Probe;
 
 $steps = ( new Probe() )->run( $bucket, [ Origin::current() ] );
 
-Probe::passed( $steps );               // bool
+Probe::passed( $steps );               // bool: nothing failed that stops it
 Probe::failure( $steps )?->message;    // what to fix, translated
+Probe::warnings( $steps );             // what is wrong without stopping it: a public bucket
 
 foreach ( $steps as $step ) {
-	$step->check;    // Models\ProbeCheck::Reach | Write | Read | Delete | Multipart | Cors
-	$step->fault;    // null, or Models\ProbeFault::Key, Secret, Refused, Missing, Elsewhere, Altered, CorsOrigin, EtagHidden, …
+	$step->check;    // Models\ProbeCheck::Reach | Write | Read | Guarded | Delete | Multipart | Cors
+	$step->fault;    // null, or Models\ProbeFault::Key, Secret, Refused, Missing, Elsewhere, Altered, Exposed, CorsOrigin, EtagHidden, …
 	$step->note;     // on a pass: something worth knowing, such as checksums being off
+	$step->fix;      // on a CORS failure: the rules to paste, as JSON
+	$step->check->passed(); // on a pass: what it proved, in a sentence for a checklist
 	$step->to_array(); // for a REST answer
 }
 ```
 
 With a tiny object under `connection-test/` it does everything a store will:
 list one key, PUT with the uploader's `Origin`, a presigned GET checked byte
-for byte, DELETE, start, list and abort a multipart upload, and the CORS
-question -- the stored policy when the keys may read it, otherwise a
-browser's preflight per origin, plus whether the PUT's answer exposed
-`ETag`. Steps stop at the first failure, and the test object is removed
-whatever happened after it was written.
+for byte, a GET with no signature at all, DELETE, start, list and abort a
+multipart upload, and the CORS question -- the stored policy when the keys
+may read it, otherwise a browser's preflight per origin, plus whether the
+PUT's answer exposed `ETag`. Steps stop at the first failure, and the test
+object is removed whatever happened after it was written.
+
+The unsigned GET is the question a shop selling files has to ask: if the
+bucket hands the file to somebody with no link, every file in it is free to
+anyone who learns its address. That is `ProbeFault::Exposed`, a warning
+rather than a stop -- the bucket works, the steps after it still run, and
+`passed()` is still true -- with a message saying to turn public access off.
+
+A plugin hands files over by a link of its own -- a name to save the file
+as, a lifetime of its choosing -- so the read can be done through that very
+link, and the test then proves what a buyer gets:
+
+```php
+$probe = new Probe(
+	'myplugin-check/',
+	Probe::BODY,
+	static fn( Bucket $bucket, string $key ) => myplugin_download_link( $bucket->name(), $key ) // string|WP_Error
+);
+```
 
 A wrong region names the right one, from the `x-amz-bucket-region` header or
 the error document: "The bucket "files" is in the eu-west-2 region. Set the
@@ -451,10 +502,25 @@ $bucket->set_cors( Policy::for_browser_uploads( [ Origin::current() ] ) );
 $policy = $bucket->cors()['policy'];               // an empty policy when none is set
 $policy->supports_multipart_upload( Origin::current() ); // [ 'ok' => false, 'reason' => 'PUT is allowed but ETag is not exposed…' ]
 $policy->to_console_json();                        // to paste into the R2 or S3 console
+$policy->with_browser_uploads( [ Origin::current() ] ); // the same rules with uploads from here added
+
+$bucket->allow_browser_uploads( [ Origin::current() ] );
+// [ 'ok' => true, 'changed' => true, 'read' => true, 'policy' => Policy, 'error' => '' ]
 
 Rules::generate( 'mixed', [ Origin::current() ] ); // ready-made rules for a settings screen
 Analysis::describe( $rules, Origin::current() );   // what they permit, in words
 ```
+
+`with_browser_uploads()` keeps every rule a bucket has -- a web font's, a
+player's -- and puts one upload rule first, for the origins that cannot
+upload yet (PUT allowed, `ETag` exposed, `Content-MD5` accepted), because
+storage uses the first rule matching a request's origin and method. A policy
+that needs nothing comes back as it is. `allow_browser_uploads()` reads the
+bucket's policy, adds to it and writes it back only when something changed;
+a policy the keys may not read is never written, since writing replaces it
+whole and rules nobody could see would be lost -- `policy` is then the rule
+to add by hand. `Origin::of( admin_url() )` is the origin of any URL, for an
+uploader served from another address than the site.
 
 Setting CORS needs a key allowed to: one scoped to object read and write
 cannot call PutBucketCors, and the AccessDenied it gets reads like a bucket
@@ -490,8 +556,8 @@ The classes a plugin uses sit at the top of `src/`: `Provider`, `Signer`,
 * `Models/` -- the shapes passed around: `Upload`, `SignedRequest`, `StorageError`, `Method`, and a connection test's `ProbeStep`, `ProbeCheck` and `ProbeFault`
 * `Cors/` -- a bucket's CORS policy, its rules, what they allow, and the site's origin
 * `Signing/` -- the parts of SigV4: endpoints and canonical paths, headers, regions, addressing
-* `Support/` -- reading a provider's XML
-* `Traits/` -- `Bucket`, `Signer` and `Multipart`, one trait per job
+* `Support/` -- reading a provider's XML, and what a settings form shows for each provider (`Setup`)
+* `Traits/` -- `Bucket`, `Signer`, `Multipart` and `Probe`, one trait per job
 * `Utils/` -- the build's prefix, for option names
 
 ## Security

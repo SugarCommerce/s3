@@ -118,6 +118,69 @@ trait Configuration {
 	}
 
 	/**
+	 * Let a browser on these origins upload, keeping every rule the bucket
+	 * already has.
+	 *
+	 * Reads the policy, adds what is missing (Policy::with_browser_uploads())
+	 * and writes it back -- only when something was missing. A policy these
+	 * keys may not read is never written: writing replaces the whole policy,
+	 * and rules nobody could see would be lost. Then the rules have to be
+	 * added in the provider's console, and `policy` is the rule to add.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param list<string> $origins Origins the uploader is served from.
+	 *
+	 * @return array{ok: bool, changed: bool, read: bool, policy: Policy|null, error: string, status?: int, code?: string, reason?: string}
+	 *         `changed` when a policy was written; `read` whether the policy
+	 *         could be read; `policy` what the bucket holds now, or, when it
+	 *         could not be read or written, the rules to add by hand.
+	 */
+	public function allow_browser_uploads( array $origins ): array {
+		$current = $this->cors();
+
+		try {
+			$wanted = $current['ok'] && $current['policy'] instanceof Policy
+				? $current['policy']->with_browser_uploads( $origins )
+				: ( new Policy() )->with_browser_uploads( $origins );
+		} catch ( InvalidArgumentException $e ) {
+			return array(
+				'ok'      => false,
+				'changed' => false,
+				'read'    => (bool) $current['ok'],
+				'policy'  => null,
+				'error'   => $e->getMessage(),
+			);
+		}
+
+		if ( ! $current['ok'] ) {
+			return array(
+				'changed' => false,
+				'read'    => false,
+				'policy'  => $wanted,
+			) + $current;
+		}
+
+		if ( $wanted === $current['policy'] ) {
+			return array(
+				'ok'      => true,
+				'changed' => false,
+				'read'    => true,
+				'policy'  => $wanted,
+				'error'   => '',
+			);
+		}
+
+		$set = $this->set_cors( $wanted );
+
+		return array(
+			'changed' => $set['ok'],
+			'read'    => true,
+			'policy'  => $wanted,
+		) + $set;
+	}
+
+	/**
 	 * Remove the bucket's CORS policy altogether.
 	 *
 	 * @since 1.0.0

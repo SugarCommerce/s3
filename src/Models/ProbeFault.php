@@ -52,6 +52,13 @@ enum ProbeFault: string {
 	/** Read back something other than what was written. */
 	case Altered = 'altered';
 
+	/**
+	 * The test object could be fetched with no signature: anybody can
+	 * download whatever is in the bucket. A warning, not a stop -- the rest
+	 * of the test still runs.
+	 */
+	case Exposed = 'public';
+
 	/** The bucket's CORS policy will not let the uploader work; the detail says why. */
 	case CorsPolicy = 'cors_policy';
 
@@ -102,6 +109,18 @@ enum ProbeFault: string {
 			// the region, unless it said so above.
 			default                                              => '' !== $code && 400 === $status ? self::Failed : self::of_status( $status ),
 		};
+	}
+
+	/**
+	 * Whether the test stops here. Every fault does but Exposed: a public
+	 * bucket still works, and the steps after it say whether the rest does.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool
+	 */
+	public function stops(): bool {
+		return self::Exposed !== $this;
 	}
 
 	/**

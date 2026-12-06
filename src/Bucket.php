@@ -287,4 +287,18 @@ final readonly class Bucket {
 	public function origin(): string {
 		return $this->signer->origin( $this->name );
 	}
+
+	/**
+	 * An object's plain address, with no signature: what somebody who never
+	 * paid could try. Only a bucket anybody may read answers it.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $key Object key.
+	 *
+	 * @return string
+	 */
+	public function unsigned_url( string $key ): string {
+		return $this->signer->unsigned_url( $this->name, $key );
+	}
 }

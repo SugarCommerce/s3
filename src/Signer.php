@@ -182,6 +182,24 @@ final readonly class Signer {
 	}
 
 	/**
+	 * An object's plain address, with no signature.
+	 *
+	 * Only a bucket anybody may read answers it with the file. For asking
+	 * exactly that -- whether files sold from the bucket can be fetched by
+	 * someone who never paid -- and nothing else.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $bucket Bucket name.
+	 * @param string $key    Object key.
+	 *
+	 * @return string Fully-qualified HTTPS URL.
+	 */
+	public function unsigned_url( string $bucket, string $key ): string {
+		return 'https://' . $this->host_for( $bucket ) . Endpoint::canonical_uri( $bucket, $key, $this->addressing );
+	}
+
+	/**
 	 * Sign an arbitrary request into the query string.
 	 *
 	 * The escape hatch behind every `presign_*()` helper. Reach for it

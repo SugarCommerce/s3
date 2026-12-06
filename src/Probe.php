@@ -12,12 +12,12 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\S3;
 
-use SugarCommerce\S3\Cors\Policy;
 use SugarCommerce\S3\Models\Method;
 use SugarCommerce\S3\Models\ProbeCheck;
 use SugarCommerce\S3\Models\ProbeFault;
 use SugarCommerce\S3\Models\ProbeStep;
 use SugarCommerce\S3\Models\StorageError;
+use SugarCommerce\S3\Traits\Probe\Cors;
 use WP_Error;
 
 /**
@@ -37,17 +37,24 @@ use WP_Error;
  *   2. Write     -- PUT the test object, with the uploader's Origin, so the
  *                   answer carries the CORS headers a browser upload gets.
  *   3. Read      -- GET it back by presigned URL, the way a download does,
- *                   and check it is what was written.
- *   4. Delete    -- remove it.
- *   5. Multipart -- start an upload, list its parts and abort it: what a
+ *                   and check it is what was written. Given a `link`, by
+ *                   the very link the caller hands its buyers.
+ *   4. Guarded   -- GET it with no signature at all. A bucket that answers
+ *                   with the file is public: anybody with a file's address
+ *                   has it, paid for or not. That is a warning, not a stop
+ *                   (ProbeFault::Exposed), so the steps after it still run.
+ *   5. Delete    -- remove it.
+ *   6. Multipart -- start an upload, list its parts and abort it: what a
  *                   file over 5 GB needs.
- *   6. Cors      -- would a browser on each origin be let upload? The
+ *   7. Cors      -- would a browser on each origin be let upload? The
  *                   policy is read and checked when the keys may read it; a
  *                   well-scoped key often may not, so failing that the
  *                   bucket is asked the way a browser asks -- a preflight
  *                   per origin -- and the write's own answer shows whether
  *                   ETag is exposed. Whether Content-MD5 may be sent, so
  *                   parts carry a checksum, is a note, not a failure.
+ *                   A failure carries the rules to paste (ProbeStep::$fix);
+ *                   Bucket::allow_browser_uploads() adds them for you.
  *
  * The test object is removed whatever happens after it was written. Every
  * answer is capped at MAX_READ.
@@ -55,6 +62,8 @@ use WP_Error;
  * @since 1.0.0
  */
 final class Probe {
+
+	use Cors;
 
 	/**
 	 * Where the test object goes, by default.
@@ -83,14 +92,19 @@ final class Probe {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $prefix Key prefix for the test object. Keep it outside
-	 *                       wherever real files live, so it can never be
-	 *                       mistaken for one.
-	 * @param string $body   The test object's contents.
+	 * @param string        $prefix Key prefix for the test object. Keep it
+	 *                              outside wherever real files live, so it
+	 *                              can never be mistaken for one.
+	 * @param string        $body   The test object's contents.
+	 * @param \Closure|null $link   fn( Bucket $bucket, string $key ): string|WP_Error,
+	 *                              the signed link the caller hands its
+	 *                              buyers for that object, so the read is
+	 *                              done through it; null for Bucket::url().
 	 */
 	public function __construct(
 		private readonly string $prefix = self::PREFIX,
-		private readonly string $body = self::BODY
+		private readonly string $body = self::BODY,
+		private readonly ?\Closure $link = null
 	) {}
 
 	/**
@@ -104,7 +118,7 @@ final class Probe {
 	 *                                    then passes.
 	 *
 	 * @return array<int, ProbeStep> One per ProbeCheck, in order. After the first
-	 *                          failure the rest are Skipped.
+	 *                               failure that stops it the rest are Skipped.
 	 */
 	public function run( Bucket $bucket, array $origins = array() ): array {
 		$key     = $this->prefix . bin2hex( random_bytes( 8 ) ) . '.txt';
@@ -126,6 +140,7 @@ final class Probe {
 				ProbeCheck::Reach     => $this->reach( $bucket ),
 				ProbeCheck::Write     => $this->write( $bucket, $key, $origins[0] ?? '', $put ),
 				ProbeCheck::Read      => $this->read( $bucket, $key ),
+				ProbeCheck::Guarded   => $this->guarded( $bucket, $key ),
 				ProbeCheck::Delete    => $this->delete( $bucket, $key ),
 				ProbeCheck::Multipart => $this->multipart( $bucket, $key ),
 				ProbeCheck::Cors      => $this->cors( $bucket, $key, $origins, $put ),
@@ -133,7 +148,7 @@ final class Probe {
 
 			$written = $written || ( ProbeCheck::Write === $check && $step->ok() );
 			$removed = $removed || ( ProbeCheck::Delete === $check && $step->ok() );
-			$failed  = ! $step->ok();
+			$failed  = $step->stopped();
 			$steps[] = $step;
 		}
 
@@ -147,7 +162,8 @@ final class Probe {
 	}
 
 	/**
-	 * Whether every step passed.
+	 * Whether the bucket works: no step failed in a way that stops it. A
+	 * warning (a public bucket) is not a failure; warnings() lists them.
 	 *
 	 * @since 1.0.0
 	 *
@@ -170,12 +186,25 @@ final class Probe {
 	 */
 	public static function failure( array $steps ): ?ProbeStep {
 		foreach ( $steps as $step ) {
-			if ( ! $step->ok() ) {
+			if ( $step->stopped() ) {
 				return $step;
 			}
 		}
 
 		return null;
+	}
+
+	/**
+	 * The steps that found something wrong without stopping the test.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<int, ProbeStep> $steps What run() returned.
+	 *
+	 * @return array<int, ProbeStep>
+	 */
+	public static function warnings( array $steps ): array {
+		return array_values( array_filter( $steps, static fn( ProbeStep $step ): bool => ! $step->ok() && ! $step->stopped() ) );
 	}
 
 	/* ─── Steps ─────────────────────────────────────────────────────── */
@@ -225,7 +254,27 @@ final class Probe {
 	 * @return ProbeStep
 	 */
 	private function read( Bucket $bucket, string $key ): ProbeStep {
-		$response = Transport::request( 'GET', $bucket->url( $key, 60 ), array(), null, $this->capped() );
+		try {
+			$url = null === $this->link ? $bucket->url( $key, 60 ) : ( $this->link )( $bucket, $key );
+		} catch ( \Throwable $e ) {
+			$url = new WP_Error( 's3_link_failed', $e->getMessage() );
+		}
+
+		if ( ! is_string( $url ) || '' === $url ) {
+			return new ProbeStep(
+				ProbeCheck::Read,
+				ProbeFault::Failed,
+				0,
+				$url instanceof WP_Error ? $url->get_error_message() : '',
+				sprintf(
+					/* translators: %s: why, in the signer's words. */
+					__( 'A download link could not be made for the test file. %s', 'sugarcommerce' ),
+					$url instanceof WP_Error ? $url->get_error_message() : ''
+				)
+			);
+		}
+
+		$response = Transport::request( 'GET', $url, array(), null, $this->capped() );
 
 		if ( ! Transport::is_success( $response['status'] ) ) {
 			return self::failed( ProbeCheck::Read, $response, $bucket );
@@ -243,7 +292,35 @@ final class Probe {
 	}
 
 	/**
-	 * Step 4: remove the test object.
+	 * Step 4: fetch it with no signature. Anything but the file is right.
+	 *
+	 * @param Bucket $bucket The bucket.
+	 * @param string $key    Test object key.
+	 *
+	 * @return ProbeStep
+	 */
+	private function guarded( Bucket $bucket, string $key ): ProbeStep {
+		$response = Transport::request( 'GET', $bucket->unsigned_url( $key ), array(), null, $this->capped() );
+
+		if ( ! Transport::is_success( $response['status'] ) || $this->body !== $response['body'] ) {
+			return new ProbeStep( ProbeCheck::Guarded, null, $response['status'] );
+		}
+
+		return new ProbeStep(
+			ProbeCheck::Guarded,
+			ProbeFault::Exposed,
+			$response['status'],
+			'',
+			sprintf(
+				/* translators: %s: bucket name. */
+				__( 'Anybody can download files from the bucket "%s" without a link: it is public. Files you sell must not be. Turn public access off for this bucket in your provider\'s dashboard.', 'sugarcommerce' ),
+				$bucket->name()
+			)
+		);
+	}
+
+	/**
+	 * Step 5: remove the test object.
 	 *
 	 * @param Bucket $bucket The bucket.
 	 * @param string $key    Test object key.
@@ -260,7 +337,7 @@ final class Probe {
 	}
 
 	/**
-	 * Step 5: start a multipart upload, list its parts, abort it.
+	 * Step 6: start a multipart upload, list its parts, abort it.
 	 *
 	 * @param Bucket $bucket The bucket.
 	 * @param string $key    Test object key.
@@ -292,125 +369,7 @@ final class Probe {
 		);
 	}
 
-	/**
-	 * Step 6: would a browser on each origin be allowed to upload?
-	 *
-	 * @param Bucket             $bucket  The bucket.
-	 * @param string             $key     Test object key.
-	 * @param array<int, string> $origins Origins the uploader runs on.
-	 * @param array|null         $put     The answer to the test write.
-	 *
-	 * @return ProbeStep
-	 */
-	private function cors( Bucket $bucket, string $key, array $origins, ?array $put ): ProbeStep {
-		if ( array() === $origins ) {
-			return new ProbeStep( ProbeCheck::Cors, null, 0, '', '', __( 'Not checked: no site address was given to check uploads from.', 'sugarcommerce' ) );
-		}
-
-		$stored = $bucket->cors();
-
-		if ( $stored['ok'] && $stored['policy'] instanceof Policy ) {
-			$verdict = $stored['policy']->supports_multipart_upload_from( $origins );
-
-			if ( ! $verdict['ok'] ) {
-				return new ProbeStep(
-					ProbeCheck::Cors,
-					ProbeFault::CorsPolicy,
-					0,
-					$verdict['reason'],
-					sprintf(
-						/* translators: %s: why the bucket's CORS rules do not allow it. */
-						__( 'Uploads from this site\'s browser will not work: %s', 'sugarcommerce' ),
-						$verdict['reason']
-					)
-				);
-			}
-
-			foreach ( $origins as $origin ) {
-				if ( ! $stored['policy']->accepts( $origin, 'PUT', 'Content-MD5' ) ) {
-					return new ProbeStep( ProbeCheck::Cors, null, 200, '', '', self::no_checksums() );
-				}
-			}
-
-			return new ProbeStep( ProbeCheck::Cors, null, 200 );
-		}
-
-		// The keys may not read the policy, which a well-scoped key often
-		// may not: ask the way a browser does.
-		$url      = $bucket->signer()->presign_put( $bucket->name(), $key, 300 );
-		$checksum = true;
-
-		foreach ( $origins as $origin ) {
-			if ( ! self::preflight( $url, $origin, 'content-type' ) ) {
-				return new ProbeStep(
-					ProbeCheck::Cors,
-					ProbeFault::CorsOrigin,
-					0,
-					$origin,
-					sprintf(
-						/* translators: %s: a web origin, such as https://example.com. */
-						__( 'The bucket\'s CORS rules do not let a browser on %s upload to it. Add a rule allowing PUT from that origin.', 'sugarcommerce' ),
-						$origin
-					)
-				);
-			}
-
-			$checksum = $checksum && self::preflight( $url, $origin, 'content-type,content-md5' );
-		}
-
-		if ( ! str_contains( strtolower( Transport::header( $put ?? array( 'headers' => array() ), 'access-control-expose-headers' ) ), 'etag' ) ) {
-			return new ProbeStep(
-				ProbeCheck::Cors,
-				ProbeFault::EtagHidden,
-				0,
-				'',
-				__( 'The bucket\'s CORS rules allow uploads but do not expose the ETag header. Add ETag to ExposeHeaders, or large uploads cannot confirm their parts.', 'sugarcommerce' )
-			);
-		}
-
-		return new ProbeStep( ProbeCheck::Cors, null, 200, '', '', $checksum ? '' : self::no_checksums() );
-	}
-
 	/* ─── Internals ─────────────────────────────────────────────────── */
-
-	/**
-	 * Ask the bucket, as a browser would, whether a page on one origin may
-	 * PUT with these request headers.
-	 *
-	 * A CORS preflight, sent from here: the answer is the bucket's, whoever
-	 * asks, so the uploader can know before its first part whether a
-	 * Content-MD5 header will be let through.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $url     A URL the browser would PUT to.
-	 * @param string $origin  The page's origin.
-	 * @param string $headers Request headers the browser would send,
-	 *                        comma-separated and lower-case.
-	 *
-	 * @return bool
-	 */
-	public static function preflight( string $url, string $origin, string $headers ): bool {
-		$response = Transport::request(
-			'OPTIONS',
-			$url,
-			array(
-				'Origin'                         => $origin,
-				'Access-Control-Request-Method'  => 'PUT',
-				'Access-Control-Request-Headers' => $headers,
-			),
-			null,
-			array(
-				'limit_response_size' => self::MAX_READ,
-				'timeout'             => 15,
-			)
-		);
-
-		$allowed = Transport::header( $response, 'access-control-allow-origin' );
-		$methods = strtoupper( Transport::header( $response, 'access-control-allow-methods' ) );
-
-		return Transport::is_success( $response['status'] ) && in_array( $allowed, array( $origin, '*' ), true ) && str_contains( $methods, 'PUT' );
-	}
 
 	/**
 	 * Request arguments capping the answer.
@@ -422,15 +381,6 @@ final class Probe {
 			'limit_response_size' => self::MAX_READ,
 			'timeout'             => 15,
 		);
-	}
-
-	/**
-	 * The note for a bucket that will not take Content-MD5 from a browser.
-	 *
-	 * @return string
-	 */
-	private static function no_checksums(): string {
-		return __( 'Uploads work, but the CORS rules do not allow the Content-MD5 header, so browser uploads go without a checksum per part. Add Content-MD5 (or *) to AllowedHeaders.', 'sugarcommerce' );
 	}
 
 	/**

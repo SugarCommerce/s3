@@ -28,6 +28,7 @@ use WP_Error;
  *     same size.
  *   - ListParts and ListMultipartUploads page, and stop being truncated.
  *   - A finished or aborted upload is gone (NoSuchUpload).
+ *   - A request with no signature is refused, unless the bucket is public.
  *
  * Faults are injected with fail(): an answer instead of the real one, or
  * the real work done and the answer lost, which is what a timed-out request
@@ -62,6 +63,15 @@ final class FakeS3 {
 	 * @var string
 	 */
 	public string $cors = '';
+
+	/**
+	 * Whether anybody may read objects with no signature. Off, as a bucket
+	 * should be: a request with neither an Authorization header nor a
+	 * presigned signature is refused (AccessDenied), as storage refuses it.
+	 *
+	 * @var bool
+	 */
+	public bool $public = false;
 
 	/**
 	 * The clock, for Initiated times.
@@ -235,6 +245,10 @@ final class FakeS3 {
 
 		if ( 'OPTIONS' === $method ) {
 			return $this->preflight( $headers );
+		}
+
+		if ( ! isset( $headers['authorization'] ) && ! isset( $query['X-Amz-Signature'] ) && ! ( $this->public && in_array( $method, [ 'GET', 'HEAD' ], true ) ) ) {
+			return self::error( 403, 'AccessDenied', 'Access Denied' );
 		}
 
 		$digest = self::digest_problem( $headers, $body );

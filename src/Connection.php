@@ -215,9 +215,7 @@ final readonly class Connection {
 			's3_connection_' . $failure->fault->value,
 			$failure->message,
 			array(
-				// A bucket refused at the first request may be a name that
-				// is not there.
-				'field'  => ProbeFault::Refused === $failure->fault && ProbeCheck::Reach === $failure->check ? 'bucket' : $failure->fault->field( $this->provider ),
+				'field'  => $this->field( $failure ),
 				'check'  => $failure->check->value,
 				'status' => $failure->status,
 				'code'   => $failure->code,
@@ -247,6 +245,27 @@ final readonly class Connection {
 		}
 
 		return ( $probe ?? new Probe() )->run( $bucket, $origins );
+	}
+
+	/**
+	 * The settings field a failed step most likely means, for the error to
+	 * be shown under: `access_key`, `secret_key`, `bucket`, `region`,
+	 * `account_id`, `endpoint`, or '' when it is not a field.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param ProbeStep $step A step that failed.
+	 *
+	 * @return string
+	 */
+	public function field( ProbeStep $step ): string {
+		if ( null === $step->fault ) {
+			return '';
+		}
+
+		// A bucket refused at the first request may be a name that is not
+		// there.
+		return ProbeFault::Refused === $step->fault && ProbeCheck::Reach === $step->check ? 'bucket' : $step->fault->field( $this->provider );
 	}
 
 	/**

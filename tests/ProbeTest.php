@@ -74,7 +74,7 @@ final class ProbeTest extends TestCase {
 
 		$this->assertTrue( Probe::passed( $steps ) );
 		$this->assertSame( array_map( static fn( ProbeCheck $c ) => $c->value, ProbeCheck::cases() ), array_map( static fn( ProbeStep $s ) => $s->check->value, $steps ) );
-		$this->assertSame( '', $steps[5]->note );
+		$this->assertSame( '', $steps[6]->note );
 		$this->assertSame( [], $this->s3->objects );
 		$this->assertSame( [], $this->s3->uploads );
 
@@ -93,7 +93,7 @@ final class ProbeTest extends TestCase {
 		$steps = ( new Probe() )->run( $this->bucket );
 
 		$this->assertTrue( Probe::passed( $steps ) );
-		$this->assertNotSame( '', $steps[5]->note );
+		$this->assertNotSame( '', $steps[6]->note );
 		$this->assertSame( [], $this->s3->requests( 'GET', 'cors' ) );
 	}
 
@@ -214,7 +214,7 @@ final class ProbeTest extends TestCase {
 	public function test_multipart_refused(): void {
 		$this->s3->fail( static fn( $method, $key, $query ) => isset( $query['uploads'] ), FakeS3::error( 403, 'AccessDenied', 'Access Denied' ) );
 
-		$step = ( new Probe() )->run( $this->bucket )[4];
+		$step = ( new Probe() )->run( $this->bucket )[5];
 
 		$this->assertSame( ProbeFault::Refused, $step->fault );
 		$this->assertStringContainsString( 'may not upload large files to', $step->message );
@@ -227,7 +227,7 @@ final class ProbeTest extends TestCase {
 	public function test_multipart_that_cannot_be_aborted(): void {
 		$this->s3->fail( static fn( $method, $key, $query ) => 'DELETE' === $method && isset( $query['uploadId'] ), FakeS3::error( 403, 'AccessDenied', 'Access Denied' ) );
 
-		$step = ( new Probe() )->run( $this->bucket )[4];
+		$step = ( new Probe() )->run( $this->bucket )[5];
 
 		$this->assertSame( ProbeFault::Failed, $step->fault );
 		$this->assertStringContainsString( 'not cancelled', $step->message );
@@ -239,7 +239,7 @@ final class ProbeTest extends TestCase {
 	public function test_a_policy_that_hides_etag(): void {
 		$this->bucket->set_cors( new Policy( [ new Rule( [ self::ORIGIN ], [ 'PUT' ] ) ] ) );
 
-		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[5];
+		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[6];
 
 		$this->assertSame( ProbeFault::CorsPolicy, $step->fault );
 		$this->assertStringContainsString( 'ETag', $step->message );
@@ -251,7 +251,7 @@ final class ProbeTest extends TestCase {
 	public function test_a_policy_without_checksums_is_a_note(): void {
 		$this->bucket->set_cors( new Policy( [ new Rule( [ self::ORIGIN ], [ 'PUT' ], [ 'Content-Type' ], [ 'ETag' ] ) ] ) );
 
-		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[5];
+		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[6];
 
 		$this->assertTrue( $step->ok() );
 		$this->assertStringContainsString( 'Content-MD5', $step->note );
@@ -268,7 +268,7 @@ final class ProbeTest extends TestCase {
 		$steps = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] );
 
 		$this->assertTrue( Probe::passed( $steps ) );
-		$this->assertSame( '', $steps[5]->note );
+		$this->assertSame( '', $steps[6]->note );
 		$this->assertCount( 2, $this->s3->requests( 'OPTIONS' ) );
 	}
 
@@ -279,7 +279,7 @@ final class ProbeTest extends TestCase {
 		$this->bucket->set_cors( Policy::for_browser_uploads( [ 'https://elsewhere.example' ] ) );
 		$this->hide_policy();
 
-		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[5];
+		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[6];
 
 		$this->assertSame( ProbeFault::CorsOrigin, $step->fault );
 		$this->assertSame( self::ORIGIN, $step->detail );
@@ -292,7 +292,7 @@ final class ProbeTest extends TestCase {
 		$this->bucket->set_cors( new Policy( [ new Rule( [ self::ORIGIN ], [ 'PUT' ] ) ] ) );
 		$this->hide_policy();
 
-		$this->assertSame( ProbeFault::EtagHidden, ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[5]->fault );
+		$this->assertSame( ProbeFault::EtagHidden, ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[6]->fault );
 	}
 
 	/**
@@ -302,7 +302,7 @@ final class ProbeTest extends TestCase {
 		$this->bucket->set_cors( new Policy( [ new Rule( [ self::ORIGIN ], [ 'PUT' ], [ 'Content-Type' ], [ 'ETag' ] ) ] ) );
 		$this->hide_policy();
 
-		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[5];
+		$step = ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] )[6];
 
 		$this->assertTrue( $step->ok() );
 		$this->assertStringContainsString( 'Content-MD5', $step->note );
@@ -320,6 +320,141 @@ final class ProbeTest extends TestCase {
 		$this->assertSame( 'No.', $array['message'] );
 		$this->assertNotSame( '', $array['label'] );
 		$this->assertFalse( Probe::passed( [] ) );
+	}
+
+	/**
+	 * A private bucket refuses the test object to a request with no
+	 * signature, and that step passes.
+	 */
+	public function test_a_private_bucket_passes_the_privacy_step(): void {
+		$steps = ( new Probe() )->run( $this->bucket );
+		$step  = self::step( $steps, ProbeCheck::Guarded );
+
+		$this->assertTrue( $step->ok() );
+		$this->assertSame( 403, $step->status );
+		$this->assertSame( [], Probe::warnings( $steps ) );
+
+		// Asked with no signature at all.
+		$plain = array_values( array_filter( $this->s3->requests( 'GET' ), static fn( array $get ): bool => [] === $get['query'] && ! isset( $get['headers']['authorization'] ) ) );
+		$this->assertCount( 1, $plain );
+		$this->assertStringStartsWith( Probe::PREFIX, $plain[0]['key'] );
+	}
+
+	/**
+	 * A public bucket is a warning that does not stop the test: every later
+	 * step still runs, the bucket still passes, and the test object is gone.
+	 */
+	public function test_a_public_bucket_is_a_warning(): void {
+		$this->s3->public = true;
+
+		$steps = ( new Probe() )->run( $this->bucket );
+		$step  = self::step( $steps, ProbeCheck::Guarded );
+
+		$this->assertSame( ProbeFault::Exposed, $step->fault );
+		$this->assertFalse( $step->stopped() );
+		$this->assertStringContainsString( 'public', $step->message );
+		$this->assertTrue( Probe::passed( $steps ) );
+		$this->assertSame( [ $step ], Probe::warnings( $steps ) );
+		$this->assertNull( Probe::failure( $steps ) );
+		$this->assertTrue( self::step( $steps, ProbeCheck::Delete )->ok() );
+		$this->assertTrue( self::step( $steps, ProbeCheck::Multipart )->ok() );
+		$this->assertSame( [], $this->s3->objects );
+	}
+
+	/**
+	 * Given the caller's own link, the read goes through it -- the link a
+	 * buyer is handed, with its download name -- and nothing else.
+	 */
+	public function test_the_read_uses_the_callers_link(): void {
+		$asked = [];
+		$probe = new Probe(
+			'shop-check/',
+			Probe::BODY,
+			static function ( Bucket $bucket, string $key ) use ( &$asked ): string {
+				$asked[] = $key;
+
+				return $bucket->url( $key, 30, 'Check.txt' );
+			}
+		);
+
+		$steps = $probe->run( $this->bucket );
+
+		$this->assertTrue( Probe::passed( $steps ) );
+		$this->assertCount( 1, $asked );
+		$this->assertStringStartsWith( 'shop-check/', $asked[0] );
+
+		$read = array_values( array_filter( $this->s3->requests( 'GET' ), static fn( array $get ): bool => isset( $get['query']['response-content-disposition'] ) ) );
+		$this->assertCount( 1, $read );
+		$this->assertSame( $asked[0], $read[0]['key'] );
+	}
+
+	/**
+	 * A link the caller cannot make fails the read in its words, and the
+	 * test object is still removed.
+	 */
+	public function test_a_link_that_cannot_be_made(): void {
+		$probe = new Probe( Probe::PREFIX, Probe::BODY, static fn(): WP_Error => new WP_Error( 'nope', 'No storage is set up.' ) );
+		$steps = $probe->run( $this->bucket );
+		$step  = self::step( $steps, ProbeCheck::Read );
+
+		$this->assertSame( ProbeFault::Failed, $step->fault );
+		$this->assertStringContainsString( 'No storage is set up.', $step->message );
+		$this->assertSame( ProbeFault::Skipped, self::step( $steps, ProbeCheck::Guarded )->fault );
+		$this->assertSame( [], $this->s3->objects );
+	}
+
+	/**
+	 * A bucket with no CORS at all fails the last step, with the rules to
+	 * paste: the upload rule, ETag exposed.
+	 */
+	public function test_no_cors_carries_the_rules_to_paste(): void {
+		$step = self::step( ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] ), ProbeCheck::Cors );
+
+		$this->assertSame( ProbeFault::CorsPolicy, $step->fault );
+
+		$rules = json_decode( $step->fix, true );
+
+		$this->assertCount( 1, $rules );
+		$this->assertSame( [ self::ORIGIN ], $rules[0]['AllowedOrigins'] );
+		$this->assertContains( 'PUT', $rules[0]['AllowedMethods'] );
+		$this->assertSame( [ 'ETag' ], $rules[0]['ExposeHeaders'] );
+		$this->assertArrayNotHasKey( 'ID', $rules[0] );
+		$this->assertSame( $step->fix, $step->to_array()['fix'] );
+	}
+
+	/**
+	 * A policy that serves something else keeps it in the rules to paste,
+	 * with the upload rule put first.
+	 */
+	public function test_the_rules_to_paste_keep_the_bucket_s_own(): void {
+		$this->bucket->set_cors( new Policy( [ new Rule( [ 'https://fonts.example' ], [ 'GET' ] ) ] ) );
+
+		$rules = json_decode( self::step( ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] ), ProbeCheck::Cors )->fix, true );
+
+		$this->assertCount( 2, $rules );
+		$this->assertSame( [ self::ORIGIN ], $rules[0]['AllowedOrigins'] );
+		$this->assertSame( [ 'https://fonts.example' ], $rules[1]['AllowedOrigins'] );
+	}
+
+	/**
+	 * A policy the keys may not read gives the upload rule alone, to add.
+	 */
+	public function test_a_hidden_policy_gives_the_rule_alone(): void {
+		$this->hide_policy();
+
+		$step = self::step( ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] ), ProbeCheck::Cors );
+
+		$this->assertSame( ProbeFault::CorsOrigin, $step->fault );
+		$this->assertCount( 1, json_decode( $step->fix, true ) );
+	}
+
+	/**
+	 * A step that passed has nothing to paste.
+	 */
+	public function test_a_good_policy_has_no_fix(): void {
+		$this->bucket->set_cors( Policy::for_browser_uploads( [ self::ORIGIN ] ) );
+
+		$this->assertSame( '', self::step( ( new Probe() )->run( $this->bucket, [ self::ORIGIN ] ), ProbeCheck::Cors )->fix );
 	}
 
 	/**
@@ -348,5 +483,23 @@ final class ProbeTest extends TestCase {
 	 */
 	private function hide_policy(): void {
 		$this->s3->fail( static fn( $method, $key, $query ) => 'GET' === $method && isset( $query['cors'] ), FakeS3::error( 403, 'AccessDenied', 'Access Denied' ), 99 );
+	}
+
+	/**
+	 * One check's step.
+	 *
+	 * @param array<int, ProbeStep> $steps What run() returned.
+	 * @param ProbeCheck            $check Which.
+	 *
+	 * @return ProbeStep
+	 */
+	private static function step( array $steps, ProbeCheck $check ): ProbeStep {
+		foreach ( $steps as $step ) {
+			if ( $check === $step->check ) {
+				return $step;
+			}
+		}
+
+		self::fail( 'No ' . $check->value . ' step.' );
 	}
 }

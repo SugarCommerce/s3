@@ -31,6 +31,9 @@ enum ProbeCheck: string {
 	/** And read back what they wrote, by presigned URL, unchanged. */
 	case Read = 'read';
 
+	/** And nobody without a signed link can: the bucket is not public. */
+	case Guarded = 'private';
+
 	/** And delete it, which cleaning up a refused upload needs. */
 	case Delete = 'delete';
 
@@ -45,14 +48,15 @@ enum ProbeCheck: string {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string Translated. '' for the CORS check, which is not a
-	 *                request of its own.
+	 * @return string Translated. '' for the CORS and privacy checks, which
+	 *                are not something the keys are asked to do.
 	 */
 	public function verb(): string {
 		return match ( $this ) {
 			self::Reach     => __( 'list', 'sugarcommerce' ),
 			self::Write     => __( 'write to', 'sugarcommerce' ),
 			self::Read      => __( 'read from', 'sugarcommerce' ),
+			self::Guarded   => '',
 			self::Delete    => __( 'delete from', 'sugarcommerce' ),
 			self::Multipart => __( 'upload large files to', 'sugarcommerce' ),
 			self::Cors      => '',
@@ -70,10 +74,30 @@ enum ProbeCheck: string {
 		return match ( $this ) {
 			self::Reach     => __( 'Connect and list', 'sugarcommerce' ),
 			self::Write     => __( 'Write a test file', 'sugarcommerce' ),
-			self::Read      => __( 'Read it back', 'sugarcommerce' ),
+			self::Read      => __( 'Download it by a signed link', 'sugarcommerce' ),
+			self::Guarded   => __( 'Private without a link', 'sugarcommerce' ),
 			self::Delete    => __( 'Delete it', 'sugarcommerce' ),
 			self::Multipart => __( 'Large-file uploads', 'sugarcommerce' ),
 			self::Cors      => __( 'Uploads from this site', 'sugarcommerce' ),
+		};
+	}
+
+	/**
+	 * What a pass of the step found, in a sentence for a checklist.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string Translated.
+	 */
+	public function passed(): string {
+		return match ( $this ) {
+			self::Reach     => __( 'The keys were accepted and the bucket answered.', 'sugarcommerce' ),
+			self::Write     => __( 'A small test file was saved.', 'sugarcommerce' ),
+			self::Read      => __( 'A signed download link fetched it, unchanged.', 'sugarcommerce' ),
+			self::Guarded   => __( 'Nobody can download it without a signed link.', 'sugarcommerce' ),
+			self::Delete    => __( 'The test file was removed again.', 'sugarcommerce' ),
+			self::Multipart => __( 'A large-file upload could be started and cancelled.', 'sugarcommerce' ),
+			self::Cors      => __( 'A browser on this site may upload straight to the bucket.', 'sugarcommerce' ),
 		};
 	}
 }

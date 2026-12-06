@@ -12,6 +12,7 @@ namespace SugarCommerce\S3\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SugarCommerce\S3\Connection;
+use SugarCommerce\S3\Models\ProbeCheck;
 use SugarCommerce\S3\Provider;
 use SugarCommerce\S3\Tests\Support\FakeHttp;
 use SugarCommerce\S3\Tests\Support\FakeS3;
@@ -152,7 +153,7 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( 's3_connection_secret', $error->get_error_code() );
 		$this->assertSame( 'secret_key', $error->get_error_data()['field'] );
 		$this->assertSame( 'reach', $error->get_error_data()['check'] );
-		$this->assertCount( 6, $error->get_error_data()['steps'] );
+		$this->assertCount( count( ProbeCheck::cases() ), $error->get_error_data()['steps'] );
 	}
 
 	/**

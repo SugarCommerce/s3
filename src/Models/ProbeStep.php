@@ -38,6 +38,11 @@ final readonly class ProbeStep {
 	 * @param string          $note    Something worth knowing about a step
 	 *                                 that passed, or ''.
 	 * @param string          $code    Storage's own error code, or ''.
+	 * @param string          $fix     For a CORS fault, the rules to paste
+	 *                                 into the provider's console, as JSON:
+	 *                                 the bucket's whole policy with the
+	 *                                 upload rule added when it could be
+	 *                                 read, else the upload rule alone.
 	 */
 	public function __construct(
 		public ProbeCheck $check,
@@ -47,6 +52,7 @@ final readonly class ProbeStep {
 		public string $message = '',
 		public string $note = '',
 		public string $code = '',
+		public string $fix = '',
 	) {}
 
 	/**
@@ -61,11 +67,23 @@ final readonly class ProbeStep {
 	}
 
 	/**
+	 * Whether the step stopped the test: it failed, and not merely with a
+	 * warning (ProbeFault::stops()).
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool
+	 */
+	public function stopped(): bool {
+		return null !== $this->fault && $this->fault->stops();
+	}
+
+	/**
 	 * The step for a REST answer or a script.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return array{check: string, label: string, ok: bool, fault: string, status: int, message: string, note: string, code: string}
+	 * @return array{check: string, label: string, ok: bool, fault: string, status: int, message: string, note: string, code: string, fix: string}
 	 */
 	public function to_array(): array {
 		return array(
@@ -77,6 +95,7 @@ final readonly class ProbeStep {
 			'message' => $this->message,
 			'note'    => $this->note,
 			'code'    => $this->code,
+			'fix'     => $this->fix,
 		);
 	}
 }

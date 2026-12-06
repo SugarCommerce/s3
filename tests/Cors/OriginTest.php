@@ -68,4 +68,14 @@ final class OriginTest extends TestCase {
 
 		$this->assertSame( '', Origin::current() );
 	}
+
+	/**
+	 * Any URL's origin -- the admin's, served from another address -- the
+	 * same way: scheme, host and port, nothing else.
+	 */
+	public function test_the_origin_of_any_url(): void {
+		$this->assertSame( 'https://admin.shop.example:8443', Origin::of( 'https://admin.shop.example:8443/wp-admin/admin.php?page=x' ) );
+		$this->assertSame( 'https://shop.example', Origin::of( 'https://shop.example/wp-admin/' ) );
+		$this->assertSame( '', Origin::of( '/wp-admin/' ) );
+	}
 }

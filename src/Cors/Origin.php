@@ -38,7 +38,23 @@ final class Origin {
 	 * @return string Scheme, host and port -- no path, no trailing slash.
 	 */
 	public static function current(): string {
-		$parts = wp_parse_url( home_url() );
+		return self::of( home_url() );
+	}
+
+	/**
+	 * The origin of a URL: scheme, host and a port that is not the
+	 * default -- for the admin, say, when it is served from another
+	 * address than the site (`admin_url()`).
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $url A URL.
+	 *
+	 * @return string Scheme, host and port -- no path, no trailing slash;
+	 *                '' when it names no host.
+	 */
+	public static function of( string $url ): string {
+		$parts = wp_parse_url( $url );
 
 		if ( empty( $parts['host'] ) ) {
 			return '';

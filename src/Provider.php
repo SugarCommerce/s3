@@ -14,6 +14,7 @@ namespace SugarCommerce\S3;
 
 use SugarCommerce\S3\Signing\AddressingStyle;
 use SugarCommerce\S3\Signing\Regions;
+use SugarCommerce\S3\Support\Setup;
 
 
 /**
@@ -385,6 +386,72 @@ enum Provider: string {
 	 */
 	public static function is_label( string $value ): bool {
 		return 1 === preg_match( '/^[A-Za-z0-9\-]{1,63}$/', $value );
+	}
+
+	/**
+	 * One box of a settings form, in this provider's words: its label, a
+	 * placeholder in the shape its keys come in (cut short, and only where
+	 * the provider documents one), and a line of help.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $name `access_key`, `secret_key`, `bucket`,
+	 *                     `account_id`, `region` or `endpoint`.
+	 *
+	 * @return array{label: string, placeholder: string, help: string} Each
+	 *         '' for a box this provider does not use.
+	 */
+	public function field( string $name ): array {
+		return Setup::field( $this, $name );
+	}
+
+	/**
+	 * Every box this provider's settings need, in order, as field() gives
+	 * each: the keys and the bucket, then the account ID, region or
+	 * endpoint where it uses one.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string, array{label: string, placeholder: string, help: string}>
+	 */
+	public function fields(): array {
+		$fields = array();
+
+		foreach ( Setup::FIELDS as $name ) {
+			$field = Setup::field( $this, $name );
+
+			if ( '' !== $field['label'] ) {
+				$fields[ $name ] = $field;
+			}
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Where this provider's keys are made: a link to the page, and the way
+	 * to them in a sentence.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array{url: string, steps: string} '' where there is no
+	 *                                           dashboard (MinIO, Other).
+	 */
+	public function console(): array {
+		return Setup::console( $this );
+	}
+
+	/**
+	 * Where in this provider's dashboard a bucket's CORS rules are pasted,
+	 * for one whose dashboard takes Cors\Policy::to_console_json(); ''
+	 * otherwise -- they are set over the S3 API instead.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string
+	 */
+	public function cors_console(): string {
+		return Setup::cors( $this );
 	}
 
 	/**

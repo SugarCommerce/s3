@@ -73,6 +73,62 @@ final readonly class Policy implements \Countable, \IteratorAggregate {
 	}
 
 	/**
+	 * This policy with browser uploads from these origins added, every rule
+	 * already in it kept.
+	 *
+	 * For setting a bucket up without undoing whatever else it was set up
+	 * for: a bucket that already serves a web font or a player keeps those
+	 * rules. Origins that can already upload -- PUT allowed, ETag exposed,
+	 * Content-MD5 accepted -- are left alone, so a policy that needs nothing
+	 * comes back as it is (the same object). The others get one upload rule,
+	 * put first: storage uses the first rule that matches a request's origin
+	 * and method, so an older rule allowing PUT without exposing ETag cannot
+	 * win over it. An upload rule added before (`BrowserUpload`) is folded
+	 * into the new one rather than repeated.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param list<string> $origins Origins the uploader is served from.
+	 *
+	 * @return self
+	 *
+	 * @throws \InvalidArgumentException When it would take the policy past
+	 *                                   MAX_RULES, or no origin is given.
+	 */
+	public function with_browser_uploads( array $origins ): self {
+		$origins = array_values( array_unique( array_filter( array_map( 'strval', $origins ) ) ) );
+		$missing = array_values(
+			array_filter(
+				$origins,
+				fn( string $origin ): bool => ! $this->supports_multipart_upload( $origin )['ok'] || ! $this->accepts( $origin, 'PUT', 'Content-MD5' )
+			)
+		);
+
+		if ( array() === $origins ) {
+			throw new \InvalidArgumentException( 'Uploads need an origin to come from.' );
+		}
+
+		if ( array() === $missing ) {
+			return $this;
+		}
+
+		$upload = Rule::browser_upload( $missing );
+		$kept   = array();
+
+		foreach ( $this->rules as $rule ) {
+			if ( $upload->id === $rule->id ) {
+				$upload = Rule::browser_upload( array_values( array_unique( array_merge( $rule->origins, $upload->origins ) ) ), $rule->max_age );
+
+				continue;
+			}
+
+			$kept[] = $rule;
+		}
+
+		return new self( array_merge( array( $upload ), $kept ) );
+	}
+
+	/**
 	 * A policy from rules in the shape S3 names its fields.
 	 *
 	 * For rules that arrived as arrays -- parsed by another reader, typed into
