@@ -97,7 +97,7 @@ final class StorageError extends RuntimeException {
 	public static function refused( string $operation, int $status, string $body ): self {
 		$code    = 1 === preg_match( '#<Code>([^<]*)</Code>#', $body, $found ) ? $found[1] : '';
 		$message = 1 === preg_match( '#<Message>([^<]*)</Message>#', $body, $found ) ? $found[1] : '';
-		$detail  = '' !== $code ? trim( $code . ': ' . $message, ': ' ) : trim( strip_tags( $body ) );
+		$detail  = '' !== $code ? trim( $code . ': ' . $message, ': ' ) : wp_strip_all_tags( $body );
 
 		return new self( $operation, $status, $detail, $code, html_entity_decode( $message, ENT_QUOTES | ENT_XML1, 'UTF-8' ) );
 	}

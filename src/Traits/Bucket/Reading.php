@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\S3\Traits\Bucket;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- An exception's message is for a log or the code that catches it, never printed as HTML.
+
 use InvalidArgumentException;
 use SugarCommerce\S3\Transport;
 use WP_Error;

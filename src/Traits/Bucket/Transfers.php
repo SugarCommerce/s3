@@ -206,13 +206,14 @@ trait Transfers {
 		}
 
 		// Created first, exclusively, so two downloads cannot both claim it.
-		$handle = @fopen( $path, 'xb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the false return is the answer.
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- the false return is the answer; WP_Filesystem cannot create a file exclusively.
+		$handle = @fopen( $path, 'xb' );
 
 		if ( false === $handle ) {
 			return new WP_Error( 's3_download_failed', 'Cannot create ' . $path );
 		}
 
-		fclose( $handle );
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- As fopen() above.
 
 		$response = Transport::request(
 			'GET',

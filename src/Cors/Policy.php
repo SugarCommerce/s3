@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\S3\Cors;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- An exception's message is for a log or the code that catches it, never printed as HTML.
+
 use SugarCommerce\S3\Support\Xml;
 
 /**
@@ -228,7 +230,7 @@ final readonly class Policy implements \Countable, \IteratorAggregate {
 	 */
 	public function to_xml(): string {
 		$xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-			. '<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' . "\n";
+			. '<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' . "\n"; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- An XML namespace, not something loaded.
 
 		foreach ( $this->rules as $rule ) {
 			$xml .= '  <CORSRule>' . "\n";

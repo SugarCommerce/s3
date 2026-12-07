@@ -101,7 +101,7 @@ trait Responses {
 	private static function describe( array $response ): string {
 		$body = '' !== $response['body'] ? $response['body'] : $response['error'];
 
-		return 'HTTP ' . (int) $response['status'] . ': ' . substr( trim( strip_tags( (string) $body ) ), 0, 160 );
+		return 'HTTP ' . (int) $response['status'] . ': ' . substr( wp_strip_all_tags( (string) $body ), 0, 160 );
 	}
 
 	/**

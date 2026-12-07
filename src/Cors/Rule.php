@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\S3\Cors;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- An exception's message is for a log or the code that catches it, never printed as HTML.
+
 /**
  * A bucket's CORS configuration is the setting that decides whether a browser
  * may talk to storage directly, and it is the one people get wrong — usually

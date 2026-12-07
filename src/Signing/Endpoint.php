@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\S3\Signing;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- An exception's message is for a log or the code that catches it, never printed as HTML.
+
 use InvalidArgumentException;
 use SugarCommerce\Network\Remote\SafeUrl;
 use SugarCommerce\S3\Address;
@@ -49,7 +51,7 @@ final class Endpoint {
 		$host = Address::host( $endpoint );
 
 		if ( '' === $host || ! Validate::host( $host ) ) {
-			throw new InvalidArgumentException( 'S3 endpoint must be a bare host, e.g. "s3.eu-west-2.amazonaws.com".' );
+			throw new InvalidArgumentException( 'S3 endpoint must be a bare host, e.g. "s3.eu-west-2.amazonaws.com".' ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- An example in an error message.
 		}
 
 		if ( SafeUrl::is_metadata_host( $host ) ) {

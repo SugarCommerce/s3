@@ -103,7 +103,7 @@ final class Setup {
 				__( 'In the AWS console, open IAM, choose a user, then Security credentials › Create access key. A user allowed only this bucket is safest.', 'sugarcommerce' ),
 			),
 			Provider::R2           => array(
-				'https://dash.cloudflare.com/?to=/:account/r2/overview',
+				'https://dash.cloudflare.com/?to=/:account/r2/overview', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- A link to the owner's dashboard, not something loaded.
 				__( 'In Cloudflare, open R2. Your account ID is under Account Details; beside API Tokens choose Manage, then create a token with Object Read & Write for this bucket.', 'sugarcommerce' ),
 			),
 			Provider::Backblaze    => array(

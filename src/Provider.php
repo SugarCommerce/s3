@@ -274,7 +274,7 @@ enum Provider: string {
 		}
 
 		return match ( $this ) {
-			self::Aws          => 'us-east-1' === $region ? 's3.amazonaws.com' : 's3.' . $region . '.amazonaws.com',
+			self::Aws          => 'us-east-1' === $region ? 's3.amazonaws.com' : 's3.' . $region . '.amazonaws.com', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- The bucket's own S3 host, asked from the server.
 			self::Backblaze    => 's3.' . $region . '.backblazeb2.com',
 			self::DigitalOcean => $region . '.digitaloceanspaces.com',
 			self::Linode       => $region . '.linodeobjects.com',
