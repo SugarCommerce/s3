@@ -16,8 +16,6 @@ use RuntimeException;
 use WP_Error;
 
 /**
- * Class StorageError
- *
  * Why storage said no, read from its error document. S3 and everything
  * compatible with it answer `<Error><Code>…</Code><Message>…</Message></Error>`:
  * the code says which fix -- a rolled secret (SignatureDoesNotMatch), a

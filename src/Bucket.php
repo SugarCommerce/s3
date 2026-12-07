@@ -24,8 +24,6 @@ use SugarCommerce\S3\Traits\Bucket\Transfers;
 use WP_Error;
 
 /**
- * Class Bucket
- *
  * The Signer signs and deliberately does no I/O. This is the I/O, through
  * WordPress's HTTP API, for the handful of calls a plugin that stores files in
  * a bucket actually makes -- and the S3 behaviours each of them has to know

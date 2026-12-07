@@ -17,8 +17,6 @@ use SugarCommerce\S3\Transport;
 use WP_Error;
 
 /**
- * Trait Responses
- *
  * Reading storage's answers: success, refusal, and the fields inside.
  *
  * Shared by every other part of Bucket. A 2xx is not always a success --
@@ -36,6 +34,7 @@ trait Responses {
 	 * @param string $bytes The bytes.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function md5( string $bytes ): string {
 		return base64_encode( (string) hash( 'md5', $bytes, true ) );
@@ -49,6 +48,7 @@ trait Responses {
 	 * @param array{status: int, body: string} $response An answer.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function confirmed( array $response ): bool {
 		return Transport::is_success( $response['status'] ) && ! str_contains( $response['body'], '<Error>' );
@@ -61,6 +61,7 @@ trait Responses {
 	 * @param array  $response  What Transport::request() returned.
 	 *
 	 * @return WP_Error
+	 * @since 1.0.0
 	 */
 	private static function refusal( string $operation, array $response ): WP_Error {
 		$body = '' !== ( $response['body'] ?? '' ) ? (string) $response['body'] : (string) ( $response['error'] ?? '' );
@@ -75,6 +76,7 @@ trait Responses {
 	 * @param array $response What Transport::request() returned.
 	 *
 	 * @return array{ok: false, error: string, status: int, code: string, reason: string}
+	 * @since 1.0.0
 	 */
 	private static function failed( array $response ): array {
 		$refusal = StorageError::refused( 'request', (int) $response['status'], '' !== $response['body'] ? $response['body'] : $response['error'] );
@@ -94,6 +96,7 @@ trait Responses {
 	 * @param array $response What Transport::request() returned.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function describe( array $response ): string {
 		$body = '' !== $response['body'] ? $response['body'] : $response['error'];
@@ -108,6 +111,7 @@ trait Responses {
 	 * @param string $name Element name.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function field( string $xml, string $name ): string {
 		return 1 === preg_match( '#<' . $name . '>([^<]*)</' . $name . '>#', $xml, $match ) ? $match[1] : '';
@@ -120,6 +124,7 @@ trait Responses {
 	 * @param array $defaults What this call defaults to.
 	 *
 	 * @return array
+	 * @since 1.0.0
 	 */
 	private static function args( array $args, array $defaults ): array {
 		$merged             = array_merge( $defaults, $args );

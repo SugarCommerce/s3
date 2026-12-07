@@ -16,8 +16,6 @@ use SugarCommerce\S3\Validate;
 
 
 /**
- * Enum AddressingStyle
- *
  * S3-compatible providers disagree about where the bucket name belongs,
  * and the choice is not cosmetic: it changes both the `Host` header and
  * the canonical URI, so signing one way and requesting the other fails

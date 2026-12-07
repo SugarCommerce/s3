@@ -17,8 +17,6 @@ use SugarCommerce\S3\Transport;
 use WP_Error;
 
 /**
- * Trait Reading
- *
  * What an object is, and some of its bytes, without fetching it whole.
  *
  * @since 1.0.0
@@ -160,6 +158,7 @@ trait Reading {
 	 * @param string $key Object key.
 	 *
 	 * @return array{status: int, headers: array<string, string>, body: string, error: string}
+	 * @since 1.0.0
 	 */
 	private function first_byte( string $key ): array {
 		return Transport::request(

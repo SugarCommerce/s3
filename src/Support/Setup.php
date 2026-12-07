@@ -196,6 +196,7 @@ final class Setup {
 	 * @param Provider $provider Who runs the bucket.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function access_key( Provider $provider ): array {
 		return match ( $provider ) {
@@ -244,6 +245,7 @@ final class Setup {
 	 * @param Provider $provider Who runs the bucket.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function secret_key( Provider $provider ): array {
 		return match ( $provider ) {
@@ -292,6 +294,7 @@ final class Setup {
 	 * @param Provider $provider Who runs the bucket.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function account_id( Provider $provider ): array {
 		return $provider->needs_account_id()
@@ -309,6 +312,7 @@ final class Setup {
 	 * @param Provider $provider Who runs the bucket.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function region( Provider $provider ): array {
 		if ( ! $provider->has_regions() && ! $provider->needs_endpoint() ) {
@@ -349,6 +353,7 @@ final class Setup {
 	 * @param Provider $provider Who runs the bucket.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function endpoint( Provider $provider ): array {
 		return match ( $provider ) {
@@ -374,6 +379,7 @@ final class Setup {
 	 *
 	 * @return string Such as "AKIA… (20 characters)"; with no start, "64
 	 *                characters".
+	 * @since 1.0.0
 	 */
 	private static function shape( string $start, int $length ): string {
 		if ( '' === $start ) {

@@ -19,8 +19,6 @@ use Throwable;
 use WP_Error;
 
 /**
- * Class Multipart
- *
  * One PUT carries at most 5 GB. A larger file -- a sample library, a video
  * course -- has to go as S3's multipart upload: started once, sent in up to
  * ten thousand parts, then assembled. Bucket has each of those calls. This
@@ -553,6 +551,7 @@ final class Multipart {
 	 * @param int    $timeout Seconds to allow one part.
 	 *
 	 * @return Upload|WP_Error
+	 * @since 1.0.0
 	 */
 	private function send_parts( Upload $upload, int $seconds, int $timeout ): Upload|WP_Error {
 		$upload = $this->resume( $upload );
@@ -610,6 +609,7 @@ final class Multipart {
 	 * @param int    $number Part number.
 	 *
 	 * @return string|WP_Error
+	 * @since 1.0.0
 	 */
 	private function read( Upload $upload, int $number ): string|WP_Error {
 		$length = $upload->part_length( $number );
@@ -628,6 +628,7 @@ final class Multipart {
 	 * @param string $path The file.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function fingerprint( string $path ): string {
 		clearstatcache( true, $path );

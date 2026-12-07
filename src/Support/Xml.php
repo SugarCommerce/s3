@@ -15,8 +15,6 @@ namespace SugarCommerce\S3\Support;
 use SimpleXMLElement;
 
 /**
- * Class Xml
- *
  * S3 answers in its 2006-03-01 namespace, some compatible providers in none,
  * and R2 leaves out the `<?xml` prolog. Every reader here takes an element's
  * children in whichever namespace that element itself is in, so all three

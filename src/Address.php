@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3;
 
 /**
- * Class Address
- *
  * Two kinds of address a plugin handles before it signs anything:
  *
  *   - the endpoint somebody pasted, reduced to its host ({@see self::host()}).

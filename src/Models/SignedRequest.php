@@ -16,8 +16,6 @@ use SugarCommerce\S3\Models\Method;
 
 
 /**
- * Class SignedRequest
- *
  * An immutable description of a request that is ready to send: the URL,
  * the verb, and every header the signature covers. This library performs
  * no I/O — you hand this object to cURL, Guzzle, `wp_remote_request()`,

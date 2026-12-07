@@ -20,8 +20,6 @@ use SugarCommerce\S3\Transport;
 use WP_Error;
 
 /**
- * Trait Configuration
- *
  * The bucket itself: whether it answers, where it is, and its CORS policy.
  *
  * @since 1.0.0

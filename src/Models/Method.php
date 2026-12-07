@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Models;
 
 /**
- * Enum Method
- *
  * The HTTP verb is the first line of every SigV4 canonical request, so a
  * typo silently produces a valid-looking signature that the storage
  * provider rejects with an opaque 403. An enum makes that class of bug

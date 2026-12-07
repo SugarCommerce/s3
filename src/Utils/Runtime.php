@@ -19,6 +19,8 @@ namespace SugarCommerce\S3\Utils;
  *
  * Unprefixed, a hook is `sugarcommerce_s3_{name}`; in a build prefixed
  * `MyPlugin\` it is `myplugin_sugarcommerce_s3_{name}`.
+ *
+ * @since 1.0.0
  */
 final class Runtime extends \SugarCommerce\Plugin\Runtime {
 

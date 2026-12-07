@@ -21,8 +21,6 @@ use SugarCommerce\S3\Signing\AddressingStyle;
 use WP_Error;
 
 /**
- * Class Connection
- *
  * The provider, bucket, keys, region, account id and endpoint a settings
  * screen collects, checked where they are saved rather than where they are
  * first used. A wrong account id or region otherwise shows up when a request
@@ -336,6 +334,7 @@ final readonly class Connection {
 	 * The keys alone, for settings with no bucket chosen yet.
 	 *
 	 * @return true|WP_Error
+	 * @since 1.0.0
 	 */
 	private function verify_keys(): true|WP_Error {
 		$buckets = Bucket::all( $this->signer() );
@@ -386,6 +385,7 @@ final readonly class Connection {
 	 * @param string $message What to fix.
 	 *
 	 * @return WP_Error
+	 * @since 1.0.0
 	 */
 	private static function error( string $field, string $message ): WP_Error {
 		return new WP_Error( 's3_connection_invalid', $message, array( 'field' => $field ) );
@@ -397,6 +397,7 @@ final readonly class Connection {
 	 * @param string $endpoint What was typed, e.g. `https://MinIO.local:9000/`.
 	 *
 	 * @return string e.g. `minio.local:9000`.
+	 * @since 1.0.0
 	 */
 	private static function bare_host( string $endpoint ): string {
 		$host = (string) preg_replace( '#^[a-z][a-z0-9+.\-]*://#i', '', trim( $endpoint ) );
@@ -412,6 +413,7 @@ final readonly class Connection {
 	 * @param string $endpoint Endpoint, as bare_host() leaves it.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function is_host( string $endpoint ): bool {
 		$label = '[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?';

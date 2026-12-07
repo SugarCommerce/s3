@@ -15,8 +15,6 @@ namespace SugarCommerce\S3;
 use SugarCommerce\S3\Signing\AddressingStyle;
 
 /**
- * Class Account
- *
  * Identifies which storage account requests go to, and gives a signer for it.
  *
  * This replaces an interface, an abstract base and nine concrete subclasses.
@@ -63,6 +61,7 @@ final class Account {
 	 * @param string       $endpoint   Explicit host — MinIO and Other only.
 	 *
 	 * @throws \InvalidArgumentException When a required part is missing.
+	 * @since 1.0.0
 	 */
 	public function __construct(
 		Provider $type,
@@ -81,6 +80,7 @@ final class Account {
 	 * @param string $account_id Cloudflare account id.
 	 *
 	 * @return self
+	 * @since 1.0.0
 	 */
 	public static function r2( string $account_id ): self {
 		return new self( Provider::R2, '', $account_id );
@@ -92,6 +92,7 @@ final class Account {
 	 * @param string $region AWS region.
 	 *
 	 * @return self
+	 * @since 1.0.0
 	 */
 	public static function aws( string $region = '' ): self {
 		return new self( Provider::Aws, $region );
@@ -104,6 +105,7 @@ final class Account {
 	 * @param string       $region Region.
 	 *
 	 * @return self
+	 * @since 1.0.0
 	 */
 	public static function regional( Provider $type, string $region = '' ): self {
 		return new self( $type, $region );
@@ -116,6 +118,7 @@ final class Account {
 	 * @param string $region   Region label.
 	 *
 	 * @return self
+	 * @since 1.0.0
 	 */
 	public static function custom( string $endpoint, string $region = '' ): self {
 		return new self( Provider::Other, $region, '', $endpoint );
@@ -136,6 +139,7 @@ final class Account {
 	 * Provider identifier, e.g. 'r2'.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_id(): string {
 		return $this->type->value;
@@ -145,6 +149,7 @@ final class Account {
 	 * Human label, for admin output.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_label(): string {
 		return $this->type->label();
@@ -154,6 +159,7 @@ final class Account {
 	 * Region this provider signs with.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_region(): string {
 		return $this->region;
@@ -163,6 +169,7 @@ final class Account {
 	 * Endpoint host, without scheme.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_endpoint(): string {
 		return $this->endpoint;
@@ -172,6 +179,7 @@ final class Account {
 	 * Whether the bucket goes in the path rather than the host.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function uses_path_style(): bool {
 		return AddressingStyle::Path === $this->type->addressing();

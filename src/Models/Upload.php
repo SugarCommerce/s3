@@ -15,8 +15,6 @@ namespace SugarCommerce\S3\Models;
 use SugarCommerce\S3\Bucket;
 
 /**
- * Class Upload
- *
  * What has to outlive the request that started an upload: which bucket and
  * key, storage's upload id, how the file is cut into parts, and which parts
  * have been sent. Multipart keeps one of these per upload, so a PHP request

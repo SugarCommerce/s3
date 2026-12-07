@@ -16,8 +16,6 @@ use InvalidArgumentException;
 use SugarCommerce\S3\Models\Method;
 
 /**
- * Trait Presigning
- *
  * Presigned URLs for the browser: download, play inline, cache, upload.
  *
  * Each is presign() with the query an S3 operation needs. The signature is

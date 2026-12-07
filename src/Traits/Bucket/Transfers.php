@@ -20,8 +20,6 @@ use Throwable;
 use WP_Error;
 
 /**
- * Trait Transfers
- *
  * Files between this server and the bucket.
  *
  * A file up from disk -- in one PUT, or in checksummed parts read one at a
@@ -255,6 +253,7 @@ trait Transfers {
 	 *                          for a part, which has none of its own.
 	 *
 	 * @return string|WP_Error The part's ETag.
+	 * @since 1.0.0
 	 */
 	private function put_part( string $url, string $path, int $length, int $offset, array $args, string $mime_type = '' ): string|WP_Error {
 		// One part's worth, never more: this is the only place the bytes are
@@ -304,6 +303,7 @@ trait Transfers {
 	 * @param array  $args The upload's arguments.
 	 *
 	 * @return true|WP_Error
+	 * @since 1.0.0
 	 */
 	private function in_parts( string $key, string $path, int $size, int $part, array $args ): true|WP_Error {
 		$started = Transport::send( $this->signer->sign_create_multipart_upload( $this->name, $key, (string) $args['mime_type'] ), array( 'timeout' => (int) $args['timeout'] ) );

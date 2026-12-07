@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Cors;
 
 /**
- * Class Analysis
- *
  * Reads a bucket's CORS rules, as arrays in the shape S3 names its fields, and
  * reports what they permit -- for a settings screen that shows the bucket's
  * configuration back to whoever set it. Pure inspection: no requests, no
@@ -196,6 +194,7 @@ final class Analysis {
 	 * @param mixed $rule A rule.
 	 *
 	 * @return Rule|null
+	 * @since 1.0.0
 	 */
 	private static function rule( mixed $rule ): ?Rule {
 		if ( ! is_array( $rule ) ) {
@@ -216,6 +215,7 @@ final class Analysis {
 	 * @param string $field Field name.
 	 *
 	 * @return array<int, string>
+	 * @since 1.0.0
 	 */
 	private static function field( mixed $rule, string $field ): array {
 		$value = is_array( $rule ) ? ( $rule[ $field ] ?? array() ) : array();
@@ -234,6 +234,7 @@ final class Analysis {
 	 * @param string                           $field Field to collect.
 	 *
 	 * @return array<int, string> Unique values.
+	 * @since 1.0.0
 	 */
 	private static function collect( array $rules, string $field ): array {
 		$values = array();
@@ -251,6 +252,7 @@ final class Analysis {
 	 * @param array<string, mixed> $analysis Output of describe().
 	 *
 	 * @return array<int, string> Recommendations.
+	 * @since 1.0.0
 	 */
 	private static function recommend( array $analysis ): array {
 		$recommendations = array();

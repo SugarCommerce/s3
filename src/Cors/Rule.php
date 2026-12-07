@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Cors;
 
 /**
- * Class Rule
- *
  * A bucket's CORS configuration is the setting that decides whether a browser
  * may talk to storage directly, and it is the one people get wrong — usually
  * not by leaving it off, which fails loudly, but by writing a rule that looks
@@ -42,6 +40,9 @@ final readonly class Rule {
 	public const array READ_HEADERS = array( 'Content-Length', 'Content-Type', 'ETag', 'Last-Modified' );
 
 	/**
+	 * One CORS rule: who may ask, with which methods and headers, and what
+	 * they may read back.
+	 *
 	 * @since 1.0.0
 	 *
 	 * @param list<string> $origins Origins the rule allows. `*` matches

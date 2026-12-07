@@ -16,8 +16,6 @@ use SugarCommerce\S3\Models\Upload;
 use SugarCommerce\S3\Utils\Runtime;
 
 /**
- * Trait Records
- *
  * Where uploads are remembered between requests, and held against a second sender.
  *
  * One non-autoloaded option an upload, named from the build's prefix, and
@@ -116,6 +114,7 @@ trait Records {
 	 * @param Upload $upload The upload.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function save( Upload $upload ): void {
 		update_option( self::option( $upload->id ), $upload->to_array(), false );
@@ -127,6 +126,7 @@ trait Records {
 	 * @param Upload $upload The upload.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function forget( Upload $upload ): void {
 		delete_option( self::option( $upload->id ) );
@@ -142,6 +142,7 @@ trait Records {
 	 * @param int    $seconds The send's time limit.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function lock( Upload $upload, int $seconds ): bool {
 		$name  = self::lock_option( $upload->id );
@@ -166,6 +167,7 @@ trait Records {
 	 * @param Upload $upload The upload.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function unlock( Upload $upload ): void {
 		delete_option( self::lock_option( $upload->id ) );
@@ -177,6 +179,7 @@ trait Records {
 	 * @param string $id Its id.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function option( string $id ): string {
 		return Runtime::key( self::OPTION . $id );
@@ -189,6 +192,7 @@ trait Records {
 	 * @param string $id Its id.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function lock_option( string $id ): string {
 		return Runtime::key( 'upload-lock_' . $id );

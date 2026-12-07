@@ -22,8 +22,6 @@ use SugarCommerce\S3\Validate;
 use WP_Error;
 
 /**
- * Trait Changing
- *
  * Copying and deleting objects inside storage.
  *
  * @since 1.0.0

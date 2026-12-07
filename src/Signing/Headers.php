@@ -16,8 +16,6 @@ use InvalidArgumentException;
 use SugarCommerce\S3\Validate;
 
 /**
- * Class Headers
- *
  * SigV4 signs a *canonical* form of the headers, not the headers as written:
  * names lower-cased, values with internal whitespace runs collapsed, sorted
  * by name, one per line. Get any part of that wrong and the provider answers

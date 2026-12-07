@@ -19,8 +19,6 @@ use SugarCommerce\S3\Transport;
 use WP_Error;
 
 /**
- * Trait MultipartUploads
- *
  * S3's multipart upload, one call at a time.
  *
  * Start, sign parts for a browser, send a part from here, list what storage

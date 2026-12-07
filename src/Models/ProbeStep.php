@@ -13,7 +13,7 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Models;
 
 /**
- * Class Step
+ * How one step of the connection test went.
  *
  * @since 1.0.0
  */

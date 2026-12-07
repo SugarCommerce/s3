@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Cors;
 
 /**
- * Class Rules
- *
  * Ready-made rule sets, by what the bucket is for, as arrays in the shape S3
  * names its fields -- what a settings screen offers as a choice and what
  * Policy::from_array() reads.

@@ -67,9 +67,10 @@ final class Regions {
 	}
 
 	/**
-	 * Amazon S3.
+	 * Amazon S3: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function aws(): array {
 		return [
@@ -110,13 +111,14 @@ final class Regions {
 	}
 
 	/**
-	 * Backblaze B2.
+	 * Backblaze B2: its regions, code => name.
 	 *
 	 * B2 assigns a region per account rather than letting one be picked, so
 	 * this is for showing the operator which one they are on. 003 and 005 do
 	 * not exist, whatever older lists claim.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function backblaze(): array {
 		return [
@@ -129,9 +131,10 @@ final class Regions {
 	}
 
 	/**
-	 * DigitalOcean Spaces.
+	 * DigitalOcean Spaces: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function digitalocean(): array {
 		return [
@@ -150,9 +153,10 @@ final class Regions {
 	}
 
 	/**
-	 * Akamai (Linode) Object Storage.
+	 * Akamai (Linode) Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function linode(): array {
 		return [
@@ -180,9 +184,10 @@ final class Regions {
 	}
 
 	/**
-	 * Wasabi.
+	 * Wasabi: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function wasabi(): array {
 		return [
@@ -203,9 +208,10 @@ final class Regions {
 	}
 
 	/**
-	 * Scaleway Object Storage.
+	 * Scaleway Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function scaleway(): array {
 		return [
@@ -216,9 +222,10 @@ final class Regions {
 	}
 
 	/**
-	 * Vultr Object Storage.
+	 * Vultr Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function vultr(): array {
 		return [
@@ -235,9 +242,10 @@ final class Regions {
 	}
 
 	/**
-	 * MEGA S4.
+	 * MEGA S4: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function mega(): array {
 		return [
@@ -249,9 +257,10 @@ final class Regions {
 	}
 
 	/**
-	 * Contabo Object Storage.
+	 * Contabo Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function contabo(): array {
 		return [
@@ -262,9 +271,10 @@ final class Regions {
 	}
 
 	/**
-	 * Hetzner Object Storage.
+	 * Hetzner Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function hetzner(): array {
 		return [
@@ -275,9 +285,10 @@ final class Regions {
 	}
 
 	/**
-	 * OVHcloud Object Storage.
+	 * OVHcloud Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function ovhcloud(): array {
 		return [
@@ -293,9 +304,10 @@ final class Regions {
 	}
 
 	/**
-	 * Exoscale SOS.
+	 * Exoscale SOS: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function exoscale(): array {
 		return [
@@ -310,9 +322,10 @@ final class Regions {
 	}
 
 	/**
-	 * IBM Cloud Object Storage.
+	 * IBM Cloud Object Storage: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function ibm(): array {
 		return [
@@ -329,9 +342,10 @@ final class Regions {
 	}
 
 	/**
-	 * Alibaba Cloud OSS.
+	 * Alibaba Cloud OSS: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function alibaba(): array {
 		return [
@@ -356,9 +370,10 @@ final class Regions {
 	}
 
 	/**
-	 * Tencent Cloud COS.
+	 * Tencent Cloud COS: its regions, code => name.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function tencent(): array {
 		return [

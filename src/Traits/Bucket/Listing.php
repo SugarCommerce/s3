@@ -19,8 +19,6 @@ use SugarCommerce\S3\Transport;
 use WP_Error;
 
 /**
- * Trait Listing
- *
  * The buckets a key can see, and what is in one.
  *
  * @since 1.0.0

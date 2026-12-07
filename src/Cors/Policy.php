@@ -15,8 +15,6 @@ namespace SugarCommerce\S3\Cors;
 use SugarCommerce\S3\Support\Xml;
 
 /**
- * Class Policy
- *
  * An ordered set of rules, with the XML on both sides of the wire and the
  * questions worth asking of it.
  *
@@ -38,6 +36,8 @@ final readonly class Policy implements \Countable, \IteratorAggregate {
 	public const int MAX_RULES = 100;
 
 	/**
+	 * A bucket's CORS configuration: up to MAX_RULES rules.
+	 *
 	 * @since 1.0.0
 	 *
 	 * @param list<Rule> $rules The rules, in the order S3 evaluates them.

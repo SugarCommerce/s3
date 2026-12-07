@@ -20,8 +20,6 @@ use SugarCommerce\S3\Signing\Endpoint;
 use SugarCommerce\S3\Validate;
 
 /**
- * Trait Operations
- *
  * Signed requests for the S3 operations a server makes itself.
  *
  * Each is sign() with the method, query, body and headers an operation

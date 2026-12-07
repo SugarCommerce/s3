@@ -17,8 +17,6 @@ use SugarCommerce\S3\Models\SignedRequest;
 use WP_Error;
 
 /**
- * Class Transport
- *
  * The signer itself performs no I/O, which is what makes it testable. This is
  * the one place that does, and it is deliberately thin: it hands a
  * {@see SignedRequest} to `wp_remote_request()` and returns the raw status,
@@ -229,6 +227,7 @@ final class Transport {
 	 *                                   among them.
 	 *
 	 * @return array|WP_Error
+	 * @since 1.0.0
 	 */
 	private static function ask( string $url, array $args ): array|WP_Error {
 		$guard = new SafeUrl( allow_private: self::is_chosen( $url ), resolver: self::$resolver );
@@ -243,6 +242,7 @@ final class Transport {
 	 * @param string $url The address.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function is_chosen( string $url ): bool {
 		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
@@ -283,6 +283,7 @@ final class Transport {
 	 *                       or core's case-insensitive dictionary.
 	 *
 	 * @return array<string, string>
+	 * @since 1.0.0
 	 */
 	private static function headers( mixed $headers ): array {
 		if ( is_object( $headers ) && method_exists( $headers, 'getAll' ) ) {
@@ -380,6 +381,7 @@ final class Transport {
 	 * @param string[] $needles Needles.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function mentions( string $message, array $needles ): bool {
 		foreach ( $needles as $needle ) {

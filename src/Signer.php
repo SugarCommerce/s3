@@ -24,8 +24,6 @@ use SugarCommerce\S3\Traits\Signer\Presigning;
 use SugarCommerce\Storage\Files\ContentDisposition;
 
 /**
- * Class Signer
- *
  * Produces AWS SigV4 signatures for S3-compatible storage — Cloudflare
  * R2, AWS S3, Backblaze B2, DigitalOcean Spaces, MinIO, and anything
  * else speaking the same protocol.

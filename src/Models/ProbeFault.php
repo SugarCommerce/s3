@@ -15,8 +15,6 @@ namespace SugarCommerce\S3\Models;
 use SugarCommerce\S3\Provider;
 
 /**
- * Enum Fault
- *
  * A code as well as a sentence (ProbeStep::$message), so a caller can act on
  * which it was -- point at the field to fix, say it in its own words. Each
  * names what the person who typed the settings should check.

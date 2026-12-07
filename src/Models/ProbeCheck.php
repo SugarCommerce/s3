@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Models;
 
 /**
- * Enum Check
- *
  * The steps of Probe::run(), in the order they run. Each is something a
  * plugin storing files in the bucket will later do for real.
  *

@@ -13,7 +13,7 @@ declare( strict_types=1 );
 namespace SugarCommerce\S3\Cors;
 
 /**
- * Class Origin
+ * The site's own origin.
  *
  * @since 1.0.0
  */

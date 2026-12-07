@@ -14,8 +14,6 @@ namespace SugarCommerce\S3;
 
 
 /**
- * Class Validate
- *
  * Two different questions get asked about a bucket name, and conflating them
  * produces validators that quietly disagree:
  *

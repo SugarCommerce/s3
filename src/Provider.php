@@ -18,8 +18,6 @@ use SugarCommerce\S3\Support\Setup;
 
 
 /**
- * Enum Provider
- *
  * The providers people actually use, and what each needs to build an
  * endpoint. This exists so an application can offer a dropdown rather
  * than asking an operator to type a hostname they will get wrong.
@@ -303,11 +301,13 @@ enum Provider: string {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $access_key Access key id.
-	 * @param string $secret_key Secret access key.
-	 * @param string $region     Region name.
-	 * @param string $account_id Account id — R2 only.
-	 * @param string $endpoint   Explicit host — MinIO and Other only.
+	 * @param string   $access_key Access key id.
+	 * @param string   $secret_key Secret access key.
+	 * @param string   $region     Region name.
+	 * @param string   $account_id Account id — R2 only.
+	 * @param string   $endpoint   Explicit host — MinIO and Other only.
+	 * @param int|null $timestamp  Fixed Unix time to sign at, for tests;
+	 *                             null for the clock.
 	 *
 	 * @return Signer
 	 */

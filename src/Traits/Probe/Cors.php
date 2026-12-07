@@ -20,8 +20,6 @@ use SugarCommerce\S3\Models\ProbeStep;
 use SugarCommerce\S3\Transport;
 
 /**
- * Trait Cors
- *
  * The last step of Probe::run(), the browser's own question, and the rules
  * that would answer it -- to paste, or for Bucket::allow_browser_uploads()
  * to add.
@@ -39,6 +37,7 @@ trait Cors {
 	 * @param array|null         $put     The answer to the test write.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function cors( Bucket $bucket, string $key, array $origins, ?array $put ): ProbeStep {
 		if ( array() === $origins ) {
@@ -183,6 +182,7 @@ trait Cors {
 	 * The note for a bucket that will not take Content-MD5 from a browser.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function no_checksums(): string {
 		return __( 'Uploads work, but the CORS rules do not allow the Content-MD5 header, so browser uploads go without a checksum per part. Add Content-MD5 (or *) to AllowedHeaders.', 'sugarcommerce' );

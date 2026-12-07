@@ -18,8 +18,6 @@ use SugarCommerce\S3\Address;
 use SugarCommerce\S3\Validate;
 
 /**
- * Class Endpoint
- *
  * Where a request goes, and what its path looks like once the bucket has been
  * put wherever the addressing style says it belongs.
  *

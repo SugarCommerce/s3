@@ -21,8 +21,6 @@ use SugarCommerce\S3\Traits\Probe\Cors;
 use WP_Error;
 
 /**
- * Class Probe
- *
  * Does, with a tiny object, everything a store will later do with real ones,
  * and says how each step went. A bucket that passes this works; one that
  * fails it would have failed the first real upload, at 100%, or the first
@@ -215,6 +213,7 @@ final class Probe {
 	 * @param Bucket $bucket The bucket.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function reach( Bucket $bucket ): ProbeStep {
 		$request  = $bucket->signer()->sign_list_objects( $bucket->name(), 1, $this->prefix );
@@ -234,6 +233,7 @@ final class Probe {
 	 * @param array|null $put    Set to the answer, for the CORS step.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function write( Bucket $bucket, string $key, string $origin, ?array &$put ): ProbeStep {
 		$request = $bucket->signer()->sign( Method::PUT, $bucket->name(), $key, array(), $this->body, array( 'content-type' => 'text/plain' ) );
@@ -252,6 +252,7 @@ final class Probe {
 	 * @param string $key    Test object key.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function read( Bucket $bucket, string $key ): ProbeStep {
 		try {
@@ -298,6 +299,7 @@ final class Probe {
 	 * @param string $key    Test object key.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function guarded( Bucket $bucket, string $key ): ProbeStep {
 		$response = Transport::request( 'GET', $bucket->unsigned_url( $key ), array(), null, $this->capped() );
@@ -326,6 +328,7 @@ final class Probe {
 	 * @param string $key    Test object key.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function delete( Bucket $bucket, string $key ): ProbeStep {
 		$request  = $bucket->signer()->sign_delete_object( $bucket->name(), $key );
@@ -343,6 +346,7 @@ final class Probe {
 	 * @param string $key    Test object key.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private function multipart( Bucket $bucket, string $key ): ProbeStep {
 		$upload = $bucket->start_upload( $key, 'text/plain' );
@@ -375,6 +379,7 @@ final class Probe {
 	 * Request arguments capping the answer.
 	 *
 	 * @return array<string, int>
+	 * @since 1.0.0
 	 */
 	private function capped(): array {
 		return array(
@@ -391,6 +396,7 @@ final class Probe {
 	 * @param Bucket     $bucket   The bucket.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private static function failed( ProbeCheck $check, array $response, Bucket $bucket ): ProbeStep {
 		$error  = StorageError::refused( $check->value, (int) $response['status'], '' !== $response['body'] ? $response['body'] : (string) $response['error'] );
@@ -412,6 +418,7 @@ final class Probe {
 	 * @param Bucket     $bucket The bucket.
 	 *
 	 * @return ProbeStep
+	 * @since 1.0.0
 	 */
 	private static function refused( ProbeCheck $check, WP_Error $error, Bucket $bucket ): ProbeStep {
 		$data   = (array) $error->get_error_data();
@@ -429,6 +436,7 @@ final class Probe {
 	 * @param array $response What Transport::request() returned.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function region( array $response ): string {
 		$region = Transport::header( $response, 'x-amz-bucket-region' );
@@ -450,6 +458,7 @@ final class Probe {
 	 * @param Bucket     $bucket The bucket.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function say( ProbeCheck $check, ProbeFault $fault, int $status, string $detail, Bucket $bucket ): string {
 		$name = $bucket->name();
