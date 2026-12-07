@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace SugarCommerce\S3\Tests;
+namespace SugarCommerce\S3\Tests\Address;
 
 use SugarCommerce\S3\Address;
 use PHPUnit\Framework\Attributes\DataProvider;

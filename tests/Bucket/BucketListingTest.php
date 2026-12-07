@@ -8,7 +8,7 @@
 
 declare( strict_types=1 );
 
-namespace SugarCommerce\S3\Tests;
+namespace SugarCommerce\S3\Tests\Bucket;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +36,7 @@ final class BucketListingTest extends TestCase {
 	}
 
 	private static function fixture( string $name ): string {
-		return (string) file_get_contents( __DIR__ . '/fixtures/' . $name );
+		return (string) file_get_contents( __DIR__ . '/../fixtures/' . $name );
 	}
 
 	/* ─── list() ────────────────────────────────────────────────────── */

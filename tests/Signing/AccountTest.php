@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace SugarCommerce\S3\Tests;
+namespace SugarCommerce\S3\Tests\Signing;
 
 use PHPUnit\Framework\TestCase;
 use SugarCommerce\S3\Account;

@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace SugarCommerce\S3\Tests;
+namespace SugarCommerce\S3\Tests\Bucket;
 
 use PHPUnit\Framework\TestCase;
 use SugarCommerce\S3\Bucket;

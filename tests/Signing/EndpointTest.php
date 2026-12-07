@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace SugarCommerce\S3\Tests;
+namespace SugarCommerce\S3\Tests\Signing;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
