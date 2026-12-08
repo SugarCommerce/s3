@@ -577,7 +577,7 @@ The classes a plugin uses sit at the top of `src/`: `Provider`, `Signer`,
 ## Requirements
 
 * PHP 8.3 or later
-* WordPress 7.1 or later
+* WordPress 7.2 or later
 * `sugarcommerce/storage`, `sugarcommerce/plugin` and `sugarcommerce/network` (whose `Remote\SafeUrl::is_metadata_host()` is the endpoint check)
 * Credentials for an S3-compatible provider
 
