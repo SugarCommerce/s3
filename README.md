@@ -317,7 +317,8 @@ an upload up and frees its parts.
 From this server every part is signed over its SHA-256 and carries a
 Content-MD5; storage refuses one whose bytes changed on the way
 (`XAmzContentSHA256Mismatch`, `BadDigest`) rather than keeping it. From the
-browser each part carries a Content-MD5 (`assets/js/browser/md5.js`), which
+browser each part carries a Content-MD5
+(`sugarcommerce/storage-browser/assets/js/lib/md5.js`), which
 the bucket's CORS rules have to allow: `AllowedHeaders` of `*`, or
 `Content-MD5` named. When they do not, the server finds out by a preflight
 before the first part, and the parts go without one -- the upload still
