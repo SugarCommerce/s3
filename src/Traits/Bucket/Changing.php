@@ -58,7 +58,8 @@ trait Changing {
 	 * Delete an object.
 	 *
 	 * S3 answers 204 whether or not the key existed, so success is not proof
-	 * the object was there -- only that it is not there now.
+	 * the object was there -- only that it is not there now. A key with nothing
+	 * in it is refused: the same request without a key deletes the bucket.
 	 *
 	 * @since 1.0.0
 	 *
@@ -67,6 +68,10 @@ trait Changing {
 	 * @return true|WP_Error
 	 */
 	public function delete( string $key ): true|WP_Error {
+		if ( '' === trim( $key, '/' ) ) {
+			return new WP_Error( 's3_delete_key', __( 'There is no file name to delete.', 'sugarcommerce' ), array( 'status' => 400 ) );
+		}
+
 		$request  = $this->signer->sign_delete_object( $this->name, $key );
 		$response = Transport::request( 'DELETE', $request->url, $request->headers );
 

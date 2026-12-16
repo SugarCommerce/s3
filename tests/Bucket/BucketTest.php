@@ -412,6 +412,18 @@ final class BucketTest extends TestCase {
 		$this->assertStringContainsString( '/files/a/b', FakeHttp::last()['url'] );
 	}
 
+	/**
+	 * DELETE on the bucket's own address is DeleteBucket.
+	 */
+	public function test_deleting_no_key_does_not_ask_for_the_bucket_to_go(): void {
+		FakeHttp::queue( 204 );
+		FakeHttp::queue( 204 );
+
+		$this->assertInstanceOf( WP_Error::class, $this->bucket()->delete( '' ) );
+		$this->assertInstanceOf( WP_Error::class, $this->bucket()->delete( '/' ) );
+		$this->assertSame( array(), FakeHttp::requests() );
+	}
+
 	/* ─── The bucket itself ─────────────────────────────────────────── */
 
 	public function test_reachable_says_why_not(): void {
