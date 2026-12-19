@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/s3",
-  "description": "S3-compatible object storage for WordPress, with no SDK: SigV4 signing and presigned links for R2, S3, B2 and a dozen more providers, a bucket client that lists, copies and deletes, resumable checksummed multipart uploads to 5 TB, s3:// addresses, CORS rules, and a connection test that names the field to fix.",
+  "description": "S3-compatible storage for WordPress with no SDK: R2, S3, B2 and more.",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/SugarCommerce/s3",
