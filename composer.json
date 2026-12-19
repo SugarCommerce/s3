@@ -19,28 +19,7 @@
   "repositories": [
     {
       "type": "path",
-      "url": "../network",
-      "options": {
-        "symlink": false
-      }
-    },
-    {
-      "type": "path",
-      "url": "../plugin",
-      "options": {
-        "symlink": false
-      }
-    },
-    {
-      "type": "path",
-      "url": "../storage",
-      "options": {
-        "symlink": false
-      }
-    },
-    {
-      "type": "path",
-      "url": "../support",
+      "url": "../*",
       "options": {
         "symlink": false
       }
